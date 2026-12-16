@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Visual positioning test</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#9aa);--acc:#ff7a1a;--ok:#1aa06b;--card:light-dark(#f3f4f6,#1a2029)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding:12px 16px 4px}
+h1{font-size:20px;margin:0}
+#load{color:var(--mut);font-size:14px;margin:4px 0 0}
+nav{display:flex;gap:8px;padding:8px 16px}
+nav button{flex:1}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:0;padding:0 14px;background:var(--card);color:var(--ink)}
+button.on{background:var(--ink);color:var(--bg)}
+button.go{background:var(--acc);color:#fff}
+button:disabled{opacity:.4}
+#stage{position:relative;background:#000;aspect-ratio:4/3;width:100%;max-width:640px;margin:0 auto}
+video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#big{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:22px;font-weight:700}
+#big small{display:block;font-size:14px;font-weight:400;opacity:.85}
+main{padding:12px 16px;max-width:640px;margin:0 auto}
+input{font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--mut);padding:0 12px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px;margin:8px 0}
+.row>*{flex:1}
+.areas{list-style:none;padding:0;margin:8px 0}
+.areas li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--card)}
+.areas li span{flex:1}
+.bar{height:10px;background:var(--card);border-radius:5px;overflow:hidden;margin:2px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar.best i{background:var(--ok)}
+p.help{color:var(--mut);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>Visual positioning test</h1>
+<p id="load">Loading the image-matching engine…</p>
+</header>
+<nav>
+<button id="tScan" class="on">1. Scan</button>
+<button id="tDet">2. Detect</button>
+</nav>
+<div id="stage">
+<video id="vid" playsinline muted autoplay></video>
+<canvas id="ov"></canvas>
+<div id="big">Tap “Start camera”<small></small></div>
+</div>
+<main>
+<button id="cam" class="go" style="width:100%" disabled>Start camera</button>
+
+<section id="scanUI">
+<p class="help">Type a name for the spot, press <b>Start scanning</b>, then slowly pan around that spot for about 15 seconds: left to right, a little up and down, a step closer and a step back. Repeat for each spot.</p>
+<input id="area" placeholder="Spot name, e.g. Desk, Kitchen, Stop 1" autocomplete="off">
+<div class="row"><button id="rec" class="go" disabled>Start scanning</button></div>
+<ul class="areas" id="list"></ul>
+<p class="help" id="saved"></p>
+</section>
+
+<section id="detUI" hidden>
+<p class="help">Point the camera at any of the spots you scanned. The page compares what it sees with your scan and shows its best guess. Green bar = winner.</p>
+<div class="row"><button id="det" class="go" disabled>Start detecting</button></div>
+<div id="bars"></div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const W=360; // processing width
+const MAXKF=30, KF_MS=500, DET_MS=250;
+let cv=null, orb=null, bf=null, stream=null, mode='scan', scanning=false, detecting=false;
+const map=[]; // {area, desc:cv.Mat, pts:Float32Array}
+const smooth={};
+const can=document.createElement('canvas');
+const ctx=can.getContext('2d',{willReadFrequently:true});
+const ov=$('ov'), octx=ov.getContext('2d');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// ---- load OpenCV with progress ----
+(async()=>{
+  try{
+    const url='opencv.js'; // OpenCV.js 4.12 (@techstark/opencv-js build)
+    const r=await fetch(url); const tot=+r.headers.get('content-length')||0;
+    const rd=r.body.getReader(); const parts=[]; let got=0;
+    for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); got+=value.length;
+      $('load').textContent=`Loading the image-matching engine… ${Math.min(99,Math.round(got/108728))}%`;}
+    const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));
+    await new Promise((ok,no)=>{s.onload=ok;s.onerror=no;document.body.appendChild(s)});
+    let c=window.cv; if(c instanceof Promise) c=await c;
+    if(!c.Mat) await new Promise(ok=>{c.onRuntimeInitialized=ok});
+    cv=c; orb=new cv.ORB(500); bf=new cv.BFMatcher(cv.NORM_HAMMING,false);
+    $('load').textContent='Engine ready.'; $('cam').disabled=false;
+    await loadMap(); renderList();
+    window.__vps={ready:true};
+  }catch(e){$('load').textContent='Could not load the engine: '+e.message}
+})();
+
+// ---- camera ----
+$('cam').onclick=async()=>{
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}}});
+    $('vid').srcObject=stream; await $('vid').play();
+    $('cam').hidden=true; $('rec').disabled=false; $('det').disabled=false;
+    say(mode==='scan'?'Camera on. Name a spot and scan it.':'Camera on. Press Start detecting.');
+  }catch(e){say('Camera blocked',e.name+': allow camera access for this site and reload.')}
+};
+
+function say(a,b=''){$('big').innerHTML=esc(a)+'<small>'+esc(b)+'</small>'}
+
+// ---- tabs ----
+function setMode(m){mode=m; scanning=false; detecting=false;
+  $('tScan').classList.toggle('on',m==='scan'); $('tDet').classList.toggle('on',m==='det');
+  $('scanUI').hidden=m!=='scan'; $('detUI').hidden=m!=='det';
+  $('rec').textContent='Start scanning'; $('det').textContent='Start detecting';
+  octx.clearRect(0,0,ov.width,ov.height);
+  if(stream) say(m==='scan'?'Name a spot and scan it.':'Press Start detecting.');
+}
+$('tScan').onclick=()=>setMode('scan'); $('tDet').onclick=()=>setMode('det');
+
+// ---- features ----
+function features(src){ // src: video or canvas
+  const sw=src.videoWidth||src.width, sh=src.videoHeight||src.height;
+  const H=Math.round(W*sh/sw); can.width=W; can.height=H;
+  ctx.drawImage(src,0,0,W,H);
+  const rgba=cv.matFromImageData(ctx.getImageData(0,0,W,H));
+  const g=new cv.Mat(); cv.cvtColor(rgba,g,cv.COLOR_RGBA2GRAY); rgba.delete();
+  const kp=new cv.KeyPointVector(), desc=new cv.Mat(), m=new cv.Mat();
+  orb.detectAndCompute(g,m,kp,desc); g.delete(); m.delete();
+  const n=kp.size(), pts=new Float32Array(n*2);
+  for(let i=0;i<n;i++){const p=kp.get(i).pt; pts[2*i]=p.x; pts[2*i+1]=p.y}
+  kp.delete();
+  return {desc,pts,n,w:W,h:H};
+}
+
+function dots(f,col,idx){
+  const vw=ov.clientWidth, vh=ov.clientHeight; ov.width=vw; ov.height=vh;
+  // object-fit:cover mapping
+  const s=Math.max(vw/f.w,vh/f.h), ox=(vw-f.w*s)/2, oy=(vh-f.h*s)/2;
+  octx.fillStyle=col;
+  const list=idx||[...Array(f.n).keys()];
+  for(const i of list){octx.beginPath();octx.arc(ox+f.pts[2*i]*s,oy+f.pts[2*i+1]*s,3,0,7);octx.fill()}
+}
+
+// match frame f against keyframe k -> inlier count + inlier indices in f
+function match(f,k){
+  if(f.n<10||k.desc.rows<10) return {inl:0,idx:[]};
+  const mv=new cv.DMatchVectorVector(); bf.knnMatch(f.desc,k.desc,mv,2);
+  const a=[],b=[],qi=[];
+  for(let i=0;i<mv.size();i++){const pr=mv.get(i);
+    if(pr.size()>1){const m1=pr.get(0),m2=pr.get(1);
+      if(m1.distance<0.75*m2.distance){a.push(f.pts[2*m1.queryIdx],f.pts[2*m1.queryIdx+1]);b.push(k.pts[2*m1.trainIdx],k.pts[2*m1.trainIdx+1]);qi.push(m1.queryIdx)}}
+    pr.delete()}
+  mv.delete();
+  if(qi.length<8) return {inl:0,idx:[]};
+  const A=cv.matFromArray(qi.length,1,cv.CV_32FC2,a), B=cv.matFromArray(qi.length,1,cv.CV_32FC2,b), mask=new cv.Mat();
+  const Hm=cv.findHomography(A,B,cv.RANSAC,6,mask);
+  let inl=0; const idx=[];
+  if(!Hm.empty()) for(let i=0;i<qi.length;i++) if(mask.data[i]){inl++;idx.push(qi[i])}
+  A.delete();B.delete();mask.delete();Hm.delete();
+  return {inl,idx};
+}
+
+// ---- scan ----
+$('rec').onclick=()=>{
+  if(scanning){scanning=false;$('rec').textContent='Start scanning';saveMap();say('Saved.','Scan another spot, or switch to Detect.');return}
+  const name=$('area').value.trim(); if(!name){$('area').focus();say('Type a spot name first.');return}
+  scanning=true; $('rec').textContent='Stop scanning'; scanLoop(name);
+};
+async function scanLoop(name){
+  let added=0;
+  while(scanning&&mode==='scan'){
+    const t=performance.now();
+    const f=features($('vid'));
+    const have=map.filter(k=>k.area===name).length;
+    if(f.n>=60 && have<MAXKF){map.push({area:name,desc:f.desc,pts:f.pts});added++;renderList()}
+    else f.desc.delete();
+    dots(f,'#ff7a1a');
+    say(`Scanning “${name}”`, f.n<60?'Too plain here, aim at something with more detail':`${have+(f.n>=60&&have<MAXKF?1:0)} snapshots${have>=MAXKF?' (full, press Stop)':''}`);
+    await new Promise(r=>setTimeout(r,Math.max(0,KF_MS-(performance.now()-t))));
+  }
+}
+
+function renderList(){
+  const c={}; for(const k of map) c[k.area]=(c[k.area]||0)+1;
+  const names=Object.keys(c);
+  $('list').innerHTML=names.length?names.map(n=>`<li><span><b>${esc(n)}</b> · ${c[n]} snapshots</span><button data-del="${esc(n)}">Delete</button></li>`).join(''):'<li><span>No spots scanned yet.</span></li>';
+}
+$('list').onclick=e=>{const n=e.target.dataset.del; if(n==null)return;
+  for(let i=map.length-1;i>=0;i--) if(map[i].area===n){map[i].desc.delete();map.splice(i,1)}
+  delete smooth[n]; renderList(); saveMap()};
+
+// ---- detect ----
+$('det').onclick=()=>{
+  if(detecting){detecting=false;$('det').textContent='Start detecting';return}
+  if(!map.length){say('Nothing scanned yet','Go to 1. Scan first.');return}
+  detecting=true; $('det').textContent='Stop detecting'; detLoop();
+};
+async function detLoop(){
+  while(detecting&&mode==='det'){
+    const t=performance.now();
+    const f=features($('vid'));
+    const score={}; let bestIdx=[];let bestInl=0;
+    for(const k of map){const r=match(f,k); if(r.inl>(score[k.area]||0))score[k.area]=r.inl; if(r.inl>bestInl){bestInl=r.inl;bestIdx=r.idx}}
+    const areas=[...new Set(map.map(k=>k.area))];
+    for(const a of areas) smooth[a]=0.6*(smooth[a]||0)+0.4*(score[a]||0);
+    const ranked=areas.map(a=>[a,smooth[a]]).sort((x,y)=>y[1]-x[1]);
+    const [ba,bs]=ranked[0], ss=ranked[1]?ranked[1][1]:0;
+    // confidence: strength of match (saturates ~40 inliers) x margin over runner-up
+    const strength=Math.min(1,Math.max(0,(bs-8)/32)), margin=bs>0?(bs-ss)/bs:0;
+    const conf=Math.round(100*strength*(ranked.length>1?0.4+0.6*margin:1));
+    dots(f,'#1aa06b',bestIdx);
+    const ms=Math.round(performance.now()-t);
+    if(bs<10) say('Not sure where this is',`Best guess ${ba}, too few matches (${ms} ms)`);
+    else say(`You're at: ${ba}`,`Confidence ${conf}% · ${Math.round(bs)} matching points (${ms} ms)`);
+    const mx=Math.max(40,...ranked.map(r=>r[1]));
+    $('bars').innerHTML=ranked.map(([a,s],i)=>`<div>${esc(a)} · ${Math.round(s)}</div><div class="bar${i===0&&bs>=10?' best':''}"><i style="width:${100*s/mx}%"></i></div>`).join('');
+    f.desc.delete();
+    window.__vps.last={area:ba,score:bs,conf,ranked};
+    await new Promise(r=>setTimeout(r,Math.max(0,DET_MS-(performance.now()-t))));
+  }
+}
+
+// ---- save on this phone (IndexedDB) ----
+function db(){return new Promise((ok,no)=>{const r=indexedDB.open('vps-test',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function saveMap(){
+  try{const d=await db(); const data=map.map(k=>({area:k.area,rows:k.desc.rows,cols:k.desc.cols,d:new Uint8Array(k.desc.data),pts:k.pts}));
+    d.transaction('kv','readwrite').objectStore('kv').put(data,'map');
+    $('saved').textContent='Scan saved on this phone, so it is still here if you reload the page.'}catch(e){$('saved').textContent='Could not save the scan on this phone ('+e.message+'); it lasts until you close the page.'}
+}
+async function loadMap(){
+  try{const d=await db(); const data=await new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get('map');r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>ok([])});
+    for(const k of data){const m=new cv.Mat(k.rows,k.cols,cv.CV_8U); m.data.set(k.d); map.push({area:k.area,desc:m,pts:k.pts})}
+    if(data.length) $('saved').textContent='Loaded your earlier scan from this phone.'}catch(e){}
+}
+
+// test hooks (used for automated checks)
+window.__vpsTest={features,match,map,addFrame:(name,c)=>{const f=features(c);map.push({area:name,desc:f.desc,pts:f.pts});return f.n},
+  detect:c=>{const f=features(c);const s={};for(const k of map){const r=match(f,k);if(r.inl>(s[k.area]||0))s[k.area]=r.inl}f.desc.delete();return s}};
+}
+</script>
+</body>
+</html>
