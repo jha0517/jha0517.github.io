@@ -1,5 +1,5 @@
 // Offline cache for the Louvre tour. Bump VERSION when files change.
-const VERSION='louvre-tour-v3';
+const VERSION='louvre-tour-v4';
 const CORE=['./','index.html','stops.json','opencv.js','manifest.json','icon-180.png','icon-512.png','media.json','config.json','media/demo-anim.mp4','media/demo-voice.mp3','media/demo.vtt'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

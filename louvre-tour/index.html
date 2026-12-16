@@ -224,6 +224,7 @@ const SECTIONS=[['pyramid','입구 · 나폴레옹 홀'],['medieval','쉴리관 
 const closedFor=id=>(CFG.notices||[]).find(n=>n.type==='closed'&&n.stop===id);
 const noticesFor=id=>(CFG.notices||[]).filter(n=>n.type!=='closed'&&n.stop===id);
 const legJ=(s,n)=>!!(s&&(s.junction||s.waypoint||n?.waypoint));
+const kakaoSet=()=>!!CFG.kakao;
 const kakao=()=>/^https:\/\/(open\.kakao\.com|pf\.kakao\.com|qr\.kakao\.com)\//.test(CFG.kakao||'')?CFG.kakao:'';
 async function loadConfig(){
   try{const r=await fetch('config.json',{cache:'no-cache'}); if(r.ok&&/json/.test(r.headers.get('content-type')||'')) CFG={...CFG,...await r.json()}}catch(e){}
@@ -473,7 +474,7 @@ function renderVis(){
   if(!s){$('card').innerHTML=`<span class="step">작품 ${real.length}점 · 약 ${Math.round(real.length*MIN_PER_STOP/60*2)/2}시간</span><h2><span>투어를 시작해요</span></h2>
    <p class="sum">${camOff?'아래 <b>다음 ▶</b>을 눌러 첫 장소부터 시작하세요.':`위의 <b>카메라 켜고 시작하기</b>를 누른 뒤 첫 장소(${esc(A[0]?.title)})를 비춰 주세요. 걷는 동안에는 휴대폰을 주머니에 넣어도 돼요.`}</p>
    <div class="row"><button id="pvB">${(CFG.preview||[]).length?'미리 체험하기 (집에서도 돼요)':''}</button><button id="tipB">방문 전 꼭 알아두기</button></div>
-   <div class="row"><button id="mapB" class="sm">지도 · 전체 동선</button>${kakao()||isGuide?`<button id="askB" class="sm">가이드에게 물어보기</button>`:''}</div>
+   <div class="row"><button id="mapB" class="sm">지도 · 전체 동선</button>${kakaoSet()||isGuide?`<button id="askB" class="sm">가이드에게 물어보기</button>`:''}</div>
    <p class="fine">${esc(CFG.disclaimer||'')}</p>`;
    $('startTrust').innerHTML=trustHtml(); bindTrust(); if(!(CFG.preview||[]).length) $('pvB').remove(); else $('pvB').onclick=previewSheet; $('tipB').onclick=tipsSheet; $('mapB').onclick=mapSheet; if($('askB')) $('askB').onclick=ask; return}
   const L=all(), i0=L.findIndex(x=>x.id===s.id), i1=A[cur+1]?L.findIndex(x=>x.id===A[cur+1].id):i0+1, skipped=L.slice(i0+1,i1).filter(x=>x.skip&&!x.waypoint);
@@ -523,15 +524,15 @@ function parseSubs(t){const out=[]; for(const b of t.replace(/\r/g,'').split(/\n
 async function loadSubs(id){if(subsFor===id) return; subsFor=id; subs=[]; const m=M(id,'sub'); if(!m) return; try{const t=await (await fetch(m.url)).text(); if(subsFor===id) subs=parseSubs(t)}catch(e){}}
 function showCap(t){capNow=t||''; const c=$('cap'); if(!c) return; c.textContent=capNow; c.hidden=!(prefs.cc&&capNow)}
 function bindWalk(){ if($('chk')) $('chk').onclick=checkIn; if($('arr')) $('arr').onclick=()=>{stopSpeak();go(idx()+1);if(prefs.pocket&&!stream) pocketPaused=true;renderVis()} }
-function trustHtml(){const g=CFG.guide||{}; return `<button class="trust" id="trustB" aria-label="가이드 소개 보기">${g.photo?`<img src="${esc(g.photo)}" alt="">`:`<span class="pic" aria-hidden="true">${esc((g.name||'G')[0])}</span>`}<span><b>가이드 ${esc(g.name||'')}가 직접 안내해요</b><small>${esc(g.licence||'')}</small><small>가이드 소개 · 후기 ▸</small></span></button>`}
+function trustHtml(){const g=CFG.guide||{}; return `<button class="trust" id="trustB" aria-label="가이드 소개 보기">${g.photo?`<img src="${esc(g.photo)}" alt="">`:`<span class="pic" aria-hidden="true">${esc((g.name||'G')[0])}</span>`}<span><b>${esc(g.name||'')} 가이드가 직접 안내해요</b><small>${esc(g.licence||'')}</small><small>${(CFG.reviews||[]).length?'가이드 소개 · 후기 ▸':'가이드 소개 ▸'}</small></span></button>`}
 function bindTrust(){ if($('trustB')) $('trustB').onclick=aboutSheet }
-function ask(){ const k=kakao(); if(k) window.open(k,'_blank','noopener'); else toast('카카오톡 링크를 준비 중이에요') }
+function ask(){ const k=kakao(); if(k) window.open(k,'_blank','noopener'); else toast('카카오톡 질문 창을 곧 열 예정이에요') }
 function aboutSheet(){const g=CFG.guide||{}, R=CFG.reviews||[];
   sheet('가이드 소개',`${g.photo?`<img class="about-pic" src="${esc(g.photo)}" alt="가이드 ${esc(g.name||'')} 사진">`:''}<h3 style="text-align:center;margin:6px 0">${esc(g.name||'')}</h3>
   <p style="text-align:center" class="help">${esc(g.licence||'')}</p><p>${esc(g.bio||'')}</p>
-  ${kakao()||isGuide?`<div class="row"><button class="pri" id="askS">가이드에게 물어보기 (카카오톡)</button></div>`:''}
+  ${kakaoSet()||isGuide?`<div class="row"><button class="pri" id="askS">가이드에게 물어보기 (카카오톡)</button></div>`:''}
   <h3>만족 보장</h3><p>${esc(CFG.refund||'')}</p>
-  <h3>베타 참가자 후기</h3>${R.length?R.map(r=>`<div class="fac"><b>${'★'.repeat(Math.max(0,Math.min(5,r.stars|0)))} ${esc(r.name||'')}</b><div>${esc(r.text||'')}</div></div>`).join(''):`<p class="help">${isGuide?'(No reviews yet: they go in config.json “reviews”.)':'첫 후기를 기다리고 있어요.'}</p>`}
+  ${R.length?'<h3>베타 참가자 후기</h3>'+R.map(r=>`<div class="fac"><b>${'★'.repeat(Math.max(0,Math.min(5,r.stars|0)))} ${esc(r.name||'')}</b><div>${esc(r.text||'')}</div></div>`).join(''):''}
   <h3>자주 묻는 질문</h3>${(CFG.faq||[]).map(f=>`<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}
   <p class="fine">${esc(CFG.disclaimer||'')}</p><div class="row"><button class="sm" id="credS">저작권 · 출처</button></div>`,el=>{const b=el.querySelector('#askS'); if(b) b.onclick=ask; el.querySelector('#credS').onclick=creditsSheet})}
 function creditsSheet(){ const g=CFG.guide||{}, mc=Object.entries(pubMedia).filter(([id,m])=>m.credit).map(([id,m])=>({what:S(id).title,by:m.credit})), lc=all().filter(x=>x.credit&&!pubMedia[x.id]?.credit).map(x=>({what:x.title,by:x.credit}));
@@ -575,7 +576,7 @@ function finish(){const L=favs.map(S); sheet('투어를 마쳤어요',`<p>함께
   <div class="row"><button class="pri" id="rcB">오늘의 투어 카드 만들기</button></div><div id="rcBox"></div>
   <h3>후기를 남겨 주세요</h3><div class="stars" role="group" aria-label="별점">${[1,2,3,4,5].map(n=>`<button data-st="${n}" aria-pressed="false" aria-label="${n}점">★</button>`).join('')}</div>
   <textarea id="rvT" placeholder="좋았던 점, 아쉬운 점을 자유롭게 적어 주세요"></textarea><div class="row"><button id="rvB">후기 보내기</button></div>
-  ${kakao()?'<div class="row"><button class="sm" id="askF">가이드에게 물어보기</button></div>':''}`,el=>{const b=el.querySelector('#cpF'); if(b) b.onclick=()=>navigator.clipboard?.writeText(L.map(s=>`${s.title} (${s.en})`).join('\n')).then(()=>b.textContent='복사했어요').catch(()=>{});
+  ${kakaoSet()?'<div class="row"><button class="sm" id="askF">가이드에게 물어보기</button></div>':''}`,el=>{const b=el.querySelector('#cpF'); if(b) b.onclick=()=>navigator.clipboard?.writeText(L.map(s=>`${s.title} (${s.en})`).join('\n')).then(()=>b.textContent='복사했어요').catch(()=>{});
    let stars=0; el.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{stars=+x.dataset.st; el.querySelectorAll('[data-st]').forEach(y=>y.setAttribute('aria-pressed',+y.dataset.st<=stars))});
    const af=el.querySelector('#askF'); if(af) af.onclick=ask;
    el.querySelector('#rcB').onclick=async e=>{const A=active(), i=idx(), seen=A.slice(0,i+1).filter(x=>!x.waypoint); const blob=await recapImage(seen); const f=new File([blob],'louvre-tour.png',{type:'image/png'}); const url=URL.createObjectURL(blob);
@@ -636,7 +637,7 @@ $('helpBtn').onclick=()=>{ if(mode!=='vis') $('modeBtn').click();
   sheet('도움',`<div class="row"><button class="pri" data-h="lost">현재 위치 다시 찾기</button></div>
   <div class="row"><button data-h="here">지도 · 여기 있어요 (위치 직접 맞추기)</button></div>
   <div class="row"><button data-h="fac">화장실 · 편의시설</button></div>
-  ${kakao()||isGuide?'<div class="row"><button data-h="ask">가이드에게 물어보기 (카카오톡)</button></div>':''}
+  ${kakaoSet()||isGuide?'<div class="row"><button data-h="ask">가이드에게 물어보기 (카카오톡)</button></div>':''}
   ${s&&active()[idx()+1]?`<div class="row"><button data-h="blocked">길이 막혔어요</button></div>`:''}
   <div class="row"><button data-h="cam">${camOff?'카메라 다시 켜기':'카메라 끄기 (배터리 절약 · 오디오만)'}</button></div>
   <p class="help">찾기 어려우면 가까운 직원에게 ‘Toilettes?’ 또는 지도 앱의 루브르 실내 지도를 이용하세요.</p>`,el=>{
