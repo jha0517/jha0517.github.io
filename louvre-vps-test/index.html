@@ -22,7 +22,12 @@ button:disabled{opacity:.4}
 video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #big{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:21px;font-weight:700}
 #big small{display:block;font-size:14px;font-weight:400;opacity:.9}
-#arrow{position:absolute;left:50%;top:38%;width:150px;height:150px;margin:-75px 0 0 -75px;transition:transform .2s linear;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+#floor{position:absolute;left:0;right:0;top:40%;bottom:12%;perspective:260px;perspective-origin:50% 10%;display:flex;justify-content:center;align-items:center;pointer-events:none}
+#arrow{width:150px;height:240px;transform-style:preserve-3d;transition:transform .15s linear;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+#arrow svg{width:100%;height:100%}
+.c{opacity:.25;animation:ch 1.2s infinite}.c2{animation-delay:.2s}.c1{animation-delay:.4s}
+@keyframes ch{0%,100%{opacity:.25}30%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.c{animation:none;opacity:.8}}
 #hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
 main{padding:12px 16px;max-width:520px;margin:0 auto}
 input{font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--mut);padding:0 12px;background:var(--bg);color:var(--ink)}
@@ -52,7 +57,7 @@ h2{font-size:16px;margin:16px 0 4px}
 <video id="vid" playsinline muted autoplay></video>
 <canvas id="ov"></canvas>
 <div id="hud"><span id="hudL"></span><span id="hudR"></span></div>
-<svg id="arrow" viewBox="0 0 100 100" hidden><path d="M50 6 L84 60 L62 60 L62 94 L38 94 L38 60 L16 60 Z" fill="#ff7a1a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+<div id="floor" hidden><div id="arrow"><svg viewBox="0 0 100 160"><path d="M50 4 L94 58 L66 58 L66 156 L34 156 L34 58 L6 58 Z" fill="#ff7a1a" fill-opacity=".9" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path class="c c3" d="M36 132 L50 118 L64 132"/><path class="c c2" d="M36 108 L50 94 L64 108"/><path class="c c1" d="M36 84 L50 70 L64 84"/></g></svg></div></div>
 <div id="big">Tap “Start camera”<small></small></div>
 </div>
 <main>
@@ -85,7 +90,7 @@ const $=i=>document.getElementById(i);
 const W=360, FOV=60; // processing width, approx horizontal field of view in degrees
 const MAXKF=30, KF_MS=500, DET_MS=250;
 let cv=null, orb=null, bf=null, stream=null, mode='set', scanning=false, touring=false;
-let heading=null, scanName=''; // live compass heading in degrees (0 = north)
+let heading=null, pitch=60, scanName=''; // live compass heading in degrees (0 = north)
 const map=[];   // keyframes {area, desc:cv.Mat, pts:Float32Array, hd:number|null}
 let stops=[];   // [{name, dir:number|null, hint:string}]
 const can=document.createElement('canvas');
@@ -129,6 +134,7 @@ $('cam').onclick=async()=>{
   setInterval(hud,300);
 };
 function onOri(e){
+  if(e.beta!=null) pitch=e.beta; // 0 = phone flat, 90 = upright
   if(e.webkitCompassHeading!=null) heading=e.webkitCompassHeading;            // iPhone
   else if((e.absolute||e.type==='deviceorientationabsolute')&&e.alpha!=null) heading=norm(360-e.alpha); // Android
 }
@@ -137,7 +143,7 @@ function hud(){$('hudR').textContent=heading==null?'Compass: off':`Facing ${Math
 // ---- tabs ----
 function setMode(m){mode=m; scanning=false; touring=false;
   $('tSet').classList.toggle('on',m==='set'); $('tVis').classList.toggle('on',m==='vis');
-  $('setUI').hidden=m!=='set'; $('visUI').hidden=m!=='vis'; $('arrow').hidden=true; $('hudL').textContent='';
+  $('setUI').hidden=m!=='set'; $('visUI').hidden=m!=='vis'; $('floor').hidden=true; $('hudL').textContent='';
   $('rec').textContent='Scan this stop'; $('det').textContent='Start tour'; $('dirNow').hidden=true;
   octx.clearRect(0,0,ov.width,ov.height);
   if(stream) say(m==='set'?'Name a stop and scan it.':'Tap Start tour.');
@@ -240,7 +246,7 @@ $('clr').onclick=()=>{ if($('clr').dataset.sure!=='1'){$('clr').dataset.sure='1'
 // ---- visitor ----
 let cur=-1, sm={}, offset=null, seen={};
 $('det').onclick=()=>{
-  if(touring){touring=false;$('det').textContent='Start tour';$('arrow').hidden=true;return}
+  if(touring){touring=false;$('det').textContent='Start tour';$('floor').hidden=true;return}
   if(!map.length){say('No tour yet','Set one up in 1. Tour setup, or load a tour file there.');return}
   touring=true; cur=-1; sm={}; seen={}; offset=null; $('det').textContent='Stop tour'; tourLoop();
 };
@@ -269,7 +275,7 @@ async function tourLoop(){
   }
 }
 function show(){
-  const arrow=$('arrow');
+  const arrow=$('floor');
   $('hudL').textContent=cur>=0?`Stop ${cur+1} of ${stops.length}`:'';
   if(cur<0){arrow.hidden=true; say('Looking for a stop…','Point the camera around slowly'); return}
   const s=stops[cur];
@@ -278,7 +284,10 @@ function show(){
   if(s.dir==null){arrow.hidden=true; say(`You're at: ${s.name}`,`Next: ${next.name} (no direction was set for this stop)`); return}
   if(heading==null){arrow.hidden=true; say(`You're at: ${s.name}`,`Next: ${next.name}. Head ${card(s.dir)} (${Math.round(s.dir)}°). ${s.hint||''}`); return}
   const facing=norm(heading+(offset||0)), turn=diff(s.dir,facing);
-  arrow.hidden=false; arrow.style.transform=`rotate(${turn}deg)`;
+  arrow.hidden=false;
+  // lay the arrow on the floor: tilt with the phone, then turn toward the next stop
+  const tilt=Math.max(0,Math.min(72,pitch*0.8));
+  $('arrow').style.transform=`rotateX(${tilt}deg) rotateZ(${turn}deg)`;
   const words=Math.abs(turn)<20?'Straight ahead':turn>0?(turn>120?'Turn around (right)':'Turn right'):(turn<-120?'Turn around (left)':'Turn left');
   say(`Next: ${next.name}`,`${words} · ${s.hint||`from ${s.name}`}`);
   $('vinfo').textContent=`Last recognised: ${s.name}. Compass correction ${offset==null?'not yet measured':Math.round(offset)+'°'}.`;
