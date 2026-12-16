@@ -101,6 +101,24 @@ p.help{color:var(--mut);font-size:15px;margin:6px 0}
 .fac{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
 .fac b{display:block}.fac small{color:var(--mut);font-size:14px}
 [hidden]{display:none!important}
+.trust{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;text-align:left;width:100%;color:inherit;font:inherit;font-weight:400;min-height:0}
+.trust img,.trust .pic{width:60px;height:60px;border-radius:50%;object-fit:cover;flex:none;background:#14213d;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}
+.trust b{display:block}.trust small{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.fine{font-size:13px;color:var(--mut);margin:8px 0}
+.about-pic{width:120px;height:120px;border-radius:50%;object-fit:cover;display:block;margin:6px auto;background:#14213d}
+.route{list-style:none;padding:0;margin:8px 0;position:relative}
+.route li{position:relative;padding:0 0 0 30px;margin:0}
+.route li::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:3px;background:var(--line)}
+.route li .dot{position:absolute;left:3px;top:15px;width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid #9aa3ad}
+.route li.done .dot{background:var(--acc);border-color:var(--acc)}
+.route li.now .dot{background:#ff7a1a;border-color:#c2410c;width:21px;height:21px;left:1px;top:13px}
+.route li.off{opacity:.55}.route li.off b{text-decoration:line-through}
+.route .sec{font-weight:800;color:var(--acc);padding:14px 0 2px 30px;font-size:15px}
+.route button.hd{width:100%;text-align:left;background:none;border:0;padding:10px 0;min-height:44px;color:inherit;font:inherit;display:block}
+.route small{display:block;color:var(--mut);font-size:14px}
+.stars{display:flex;gap:4px}.stars button{font-size:30px;background:none;border:0;color:#c9c2b4;width:48px;padding:0}.stars button[aria-pressed=true]{color:#e0a100}
+.notice{background:#fdecec;border:1px solid #f1b5b5;border-radius:12px;padding:10px 12px;margin:10px 0}
+.walk{background:#eef6f6;border-radius:12px;padding:10px 12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -119,7 +137,7 @@ p.help{color:var(--mut);font-size:15px;margin:6px 0}
 <div id="toast" hidden aria-hidden="true"></div>
 <div id="floor" hidden aria-hidden="true"><div id="arrow"><svg viewBox="0 0 100 160"><path d="M50 4 L94 58 L66 58 L66 156 L34 156 L34 58 L6 58 Z" fill="#ff7a1a" fill-opacity=".92" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path class="c c3" d="M36 132 L50 118 L64 132"/><path class="c c2" d="M36 108 L50 94 L64 108"/><path class="c c1" d="M36 84 L50 70 L64 84"/></g></svg></div></div>
 <div id="banner" aria-hidden="true"></div>
-<div id="startCam"><button id="camBtn" class="hot big" disabled style="max-width:330px">카메라 켜고 시작하기</button><p>카메라로 작품을 알아보고, 다음 작품 방향을 알려드려요. ‘카메라’와 ‘동작 및 방향’을 허용해 주세요. 이어폰을 연결하면 더 좋아요.</p><button id="noCam" class="ghost">카메라 없이 보기</button></div>
+<div id="startCam"><button id="camBtn" class="hot big" disabled style="max-width:330px">카메라 켜고 시작하기</button><p>카메라로 작품을 알아보고, 다음 작품 방향을 알려드려요. ‘카메라’와 ‘동작 및 방향’을 허용해 주세요. 이어폰을 연결하면 더 좋아요.</p><button id="noCam" class="ghost">카메라 없이 보기</button><div id="startTrust" style="max-width:360px;width:100%"></div></div>
 </div>
 <div id="prog" role="progressbar" aria-label="투어 진행" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i></i></div>
 <div id="sr" class="sr" role="status" aria-live="polite"></div>
@@ -176,7 +194,7 @@ let BASE=[], edits={}, facs=[], extras=[];
 const kfs=[];         // {sid, desc, pts, hd, anchor, w, h}
 const media={};       // "id|ov"/"id|au" -> {url,type,src:'local'|'pub'}
 let pubMedia={};
-let prefs={fs:17,auto:true,ar:true,rate:1,cc:false,...LS.get('prefs',{})};
+let prefs={fs:17,auto:true,ar:true,rate:1,cc:false,pocket:true,...LS.get('prefs',{})};
 let favs=LS.get('favs',[]);
 const can=document.createElement('canvas'); can.width=W; can.height=270; const ctx=can.getContext('2d',{willReadFrequently:true});
 const ov=$('ov'), octx=ov.getContext('2d');
@@ -191,7 +209,7 @@ const DEMO={
 
 // ---------- data ----------
 const baseOf=id=>BASE.find(x=>x.id===id)||extras.find(x=>x.id===id)||{id,title:id};
-const S=id=>{const o={...baseOf(id)},e=edits[id]||{};for(const k in e) if(e[k]!==undefined&&e[k]!==null) o[k]=e[k];return o};
+const S=id=>{const o={...baseOf(id)},e=edits[id]||{};for(const k in e) if(e[k]!==undefined&&e[k]!==null) o[k]=e[k]; const c=closedFor(id); if(c){o.skip=true;o.closed=c.text} return o};
 function all(){const out=[];const add=id=>{out.push(S(id));for(const x of extras.filter(x=>x.after===id)) add(x.id)};add('__start');for(const b of BASE) add(b.id);return out.filter(s=>s.id!=='__start')}
 const active=()=>all().filter(s=>!s.skip);
 const kfCount=id=>kfs.reduce((n,k)=>n+(k.sid===id&&!k.anchor),0);
@@ -200,7 +218,19 @@ function ed(id,patch){edits[id]={...(edits[id]||{}),...patch};saveMetaSoon()}
 const question=s=>{const m=(s.notes||'').match(/[^.!?\n]{6,80}\?/);return m?m[0].trim():''};
 // rehearsal example for the full audio + animation + subtitles flow (practice slot / guide only)
 const DEMO_AV={monalisa:{ov:{type:'video',url:'media/demo-anim.mp4',alt:'예시 애니메이션 (교체용 자리)'},au:{type:'audio',url:'media/demo-voice.mp3'},sub:{type:'text',url:'media/demo.vtt'}}};
-const demoOK=()=>slot==='practice';
+const demoOK=()=>slot==='practice'||previewing;
+let CFG={guide:{},tips:[],faq:[],notices:[],preview:[],reviews:[]}, previewing=false, pocketPaused=false, checkT=null;
+const SECTIONS=[['pyramid','입구 · 나폴레옹 홀'],['medieval','쉴리관 · 중세 루브르'],['sphinx','쉴리관 · 고대 미술'],['caryatids','쉴리관 · 카리아티드의 방'],['henri2rooms','쉴리관 · 앙리 2세의 방'],['apollo','아폴론 갤러리'],['nike','다뤼 계단 · 니케'],['botticelli-fresco','드농관 · 이탈리아 회화'],['monalisa','모나리자 전시실'],['titian','드농관 · 이탈리아 회화'],['denonroom','드농관 · 프랑스 대형 회화'],['slaves','드농관 · 이탈리아 조각'],['vigee','마지막 작품']];
+const closedFor=id=>(CFG.notices||[]).find(n=>n.type==='closed'&&n.stop===id);
+const noticesFor=id=>(CFG.notices||[]).filter(n=>n.type!=='closed'&&n.stop===id);
+const legJ=(s,n)=>!!(s&&(s.junction||s.waypoint||n?.waypoint));
+const kakao=()=>/^https:\/\/(open\.kakao\.com|pf\.kakao\.com|qr\.kakao\.com)\//.test(CFG.kakao||'')?CFG.kakao:'';
+async function loadConfig(){
+  try{const r=await fetch('config.json',{cache:'no-cache'}); if(r.ok&&/json/.test(r.headers.get('content-type')||'')) CFG={...CFG,...await r.json()}}catch(e){}
+  CFG.notices=[...(CFG.notices||[])];
+  if(/^https:\/\/docs\.google\.com\//.test(CFG.noticesCsv||'')){ try{ const t=await (await fetch(CFG.noticesCsv,{cache:'no-cache'})).text();
+    for(const line of t.split(/\r?\n/).slice(1)){ const c=line.match(/("([^"]|"")*"|[^,]*)/g).filter((x,i,a)=>i%2===0||x!=='').map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"').trim()); const [stop,type,text]=c; if(text) CFG.notices.push({stop:stop||'',type:(type||'info').toLowerCase(),text}) } }catch(e){} }
+}
 const M=(id,k)=>media[id+'|'+k]||(demoOK()&&DEMO_AV[id]?.[k]?{...DEMO_AV[id][k],src:'demo'}:null)||(demoOK()&&k==='ov'&&DEMO[id]?{...DEMO[id],src:'demo'}:null);
 let curId=LS.get('cur-'+slot,null);
 const idx=()=>active().findIndex(s=>s.id===curId);
@@ -223,7 +253,7 @@ const say=t=>{$('sr').textContent='';setTimeout(()=>$('sr').textContent=t,50)};
   }catch(e){$('load').textContent='엔진을 불러오지 못했어요. 인터넷에 연결한 뒤 새로고침해 주세요.'}
   await loadAll();
   if(!kfs.length&&slot==='real') await loadPublished();
-  await loadPubMedia(); await loadLocalMedia();
+  await loadConfig(); await loadPubMedia(); await loadLocalMedia();
   guideUI(); ready(); renderVis(); renderSet();
   $('camBtn').disabled=!cv;
   window.__tour={ready:true};
@@ -417,29 +447,54 @@ function go(p,auto){
   if(auto){ chime(); try{navigator.vibrate?.(60)}catch(e){} toast(`✓ 찾았어요 · ${A[p].title}`); say(`도착: ${A[p].title}`) } else say(A[p].title);
   renderVis(); if(stream&&mode==='vis') guide();
   if(auto&&prefs.auto&&!A[p].waypoint) setTimeout(()=>playStop(),500);
+  clearTimeout(checkT); if(auto) setTimeout(pocketRest,3500);
+}
+// Pocket mode: the camera only runs to check in at a stop, at tricky junctions, or for an AR overlay.
+function pocketRest(){
+  if(!prefs.pocket||!stream||mode!=='vis'||previewing) return; const A=active(), s=A[idx()]; if(!s) return;
+  if(legJ(s,A[idx()+1])||(prefs.ar&&M(s.id,'ov')&&anchorOf(s.id))) return;
+  stopCamera(); camOff=false; pocketPaused=true; $('stage').hidden=true; renderVis();
+}
+async function checkIn(){
+  unlockAudio(); if(!(await startCamera())) return; pocketPaused=false; $('startCam').hidden=true; if(!loopOn) loop(); renderVis();
+  say('카메라로 작품을 비춰 주세요'); clearTimeout(checkT);
+  checkT=setTimeout(()=>{ if(stream&&prefs.pocket) banner('알아보기 어려워요','작품 정면에서 다시 비추거나 ‘도착했어요’를 눌러 주세요') },25000);
+}
+function walkPrompt(){
+  if(!prefs.pocket||previewing) return; const A=active(), i=idx(), s=A[i], n=A[i+1]; if(!s||!n) return;
+  try{navigator.vibrate?.([80,60,80])}catch(e){}
+  speak(`다음은 ${n.title}. ${s.hint||''} ${legJ(s,n)?'갈림길이 있어요. 휴대폰을 꺼내 화살표를 확인하세요.':'도착하면 휴대폰을 꺼내 도착 확인을 눌러 주세요.'}`,null,true);
 }
 function renderVis(){
   const A=active(), cur=idx(), s=A[cur], n=A.length, real=A.filter(x=>!x.waypoint), rn=s?real.findIndex(x=>x.id===s.id):-1, posReal=s?(s.waypoint?A.slice(0,cur).filter(x=>!x.waypoint).length:rn+1):0;
   $('prog').firstElementChild.style.width=(s?100*(cur+1)/n:0)+'%'; $('prog').setAttribute('aria-valuemax',n); $('prog').setAttribute('aria-valuenow',s?cur+1:0);
   $('hudL').textContent=s?`${posReal} / ${real.length}`:'';
   $('prev').disabled=cur<=0; $('next').disabled=cur>=n-1;
-  if(!s){$('card').innerHTML=`<span class="step">작품 ${real.length}점 · 약 ${Math.round(real.length*MIN_PER_STOP/60*2)/2}시간</span><h2><span>투어를 시작해요</span></h2><p class="sum">${camOff?'아래 <b>다음 ▶</b>을 눌러 첫 장소부터 시작하세요.':`위의 <b>카메라 켜고 시작하기</b>를 누른 뒤 첫 장소(${esc(A[0]?.title)})를 비춰 주세요. 인식이 어려우면 <b>다음 ▶</b>으로 진행할 수 있어요.`}</p><p class="help">오른쪽 위 <b>도움</b>: 길 찾기, 화장실 · <b>메뉴</b>: 글자 크기, 작품 목록</p>`;return}
+  if(!s){$('card').innerHTML=`<span class="step">작품 ${real.length}점 · 약 ${Math.round(real.length*MIN_PER_STOP/60*2)/2}시간</span><h2><span>투어를 시작해요</span></h2>
+   <p class="sum">${camOff?'아래 <b>다음 ▶</b>을 눌러 첫 장소부터 시작하세요.':`위의 <b>카메라 켜고 시작하기</b>를 누른 뒤 첫 장소(${esc(A[0]?.title)})를 비춰 주세요. 걷는 동안에는 휴대폰을 주머니에 넣어도 돼요.`}</p>
+   <div class="row"><button id="pvB">${(CFG.preview||[]).length?'미리 체험하기 (집에서도 돼요)':''}</button><button id="tipB">방문 전 꼭 알아두기</button></div>
+   <div class="row"><button id="mapB" class="sm">지도 · 전체 동선</button>${kakao()||isGuide?`<button id="askB" class="sm">가이드에게 물어보기</button>`:''}</div>
+   <p class="fine">${esc(CFG.disclaimer||'')}</p>`;
+   $('startTrust').innerHTML=trustHtml(); bindTrust(); if(!(CFG.preview||[]).length) $('pvB').remove(); else $('pvB').onclick=previewSheet; $('tipB').onclick=tipsSheet; $('mapB').onclick=mapSheet; if($('askB')) $('askB').onclick=ask; return}
   const L=all(), i0=L.findIndex(x=>x.id===s.id), i1=A[cur+1]?L.findIndex(x=>x.id===A[cur+1].id):i0+1, skipped=L.slice(i0+1,i1).filter(x=>x.skip&&!x.waypoint);
   const nxt=A[cur+1];
   const way=nxt?`<div class="way"><b>다음 작품 가는 길</b> · ${esc(nxt.title)}${s.hint?'<br>'+esc(s.hint):''}${s.dir!=null?` <span class="en">(${card(s.dir)} 방향)</span>`:''}</div>`:'';
-  if(s.waypoint){$('card').innerHTML=`<span class="step">이동 중</span><h2><span>${esc(s.title||'경유지')}</span></h2>${s.summary?`<p class="sum">${esc(s.summary)}</p>`:''}${way}`;return}
+  const pv=previewing?`<div class="walk"><b>미리 체험 중</b> · 실제 투어에서는 작품 앞에서 자동으로 시작돼요. <button class="sm" id="pvEnd">체험 끝내기</button></div>`:'';
+  const nts=noticesFor(s.id).map(n=>`<div class="${n.type==='crowd'||n.type==='tip'?'q':'notice'}">${esc(n.text)}</div>`).join('');
+  const walk=!previewing&&nxt&&(pocketPaused||camOff)?`<div class="walk"><b>다음: ${esc(nxt.title)}</b>${s.hint?'<br>'+esc(s.hint):''}<div class="row">${camOff&&!pocketPaused?'':`<button class="pri" id="chk">📷 도착 확인</button>`}<button id="arr">도착했어요 ▶</button></div></div>`:'';
+  if(s.waypoint){$('card').innerHTML=`<span class="step">이동 중</span><h2><span>${esc(s.title||'경유지')}</span></h2>${s.summary?`<p class="sum">${esc(s.summary)}</p>`:''}${way}${walk}`; bindWalk(); return}
   const q=question(s), om=M(s.id,'ov'), am=M(s.id,'au'), left=real.length-posReal, fav=favs.includes(s.id), last=!nxt;
-  $('card').innerHTML=`<span class="step">${posReal} / ${real.length}</span>${left?` <span class="meta">남은 시간 약 ${left*MIN_PER_STOP}분</span>`:''}
+  $('card').innerHTML=`${pv}<span class="step">${posReal} / ${real.length}</span>${left?` <span class="meta">남은 시간 약 ${left*MIN_PER_STOP}분</span>`:''}
   <h2><span>${esc(s.title)}</span><button class="fav" id="fav" aria-pressed="${fav}" aria-label="내 컬렉션에 저장"><span aria-hidden="true">${fav?'♥':'♡'}</span></button></h2>
-  <p class="en" lang="en">${esc(s.en||'')}</p>${s.meta?`<p class="meta">${esc(s.meta)}</p>`:''}
-  ${stageHtml(s,om)}
-  ${skipped.length?`<div class="alert">오늘은 볼 수 없는 작품: ${skipped.map(x=>esc(x.title)).join(', ')}. 지나쳐서 다음 작품으로 가세요.</div>`:''}
+  <p class="en" lang="en">${esc(s.en||'')}</p>${s.meta||s.room?`<p class="meta">${esc([s.meta,s.room].filter(Boolean).join(' · '))}</p>`:''}${nts}
+  ${stageHtml(s,om)}${om&&(pubMedia[s.id]?.credit||s.credit)?`<p class="fine">출처: ${esc(pubMedia[s.id]?.credit||s.credit)}</p>`:''}
+  ${skipped.length?`<div class="alert">오늘은 볼 수 없는 작품: ${skipped.map(x=>esc(x.title)+(x.closed?` (${esc(x.closed)})`:'')).join(', ')}. 지나쳐서 다음 작품으로 가세요.</div>`:''}
   <div class="ctl"><button id="say" class="pri big">${am?'▶ 오디오 가이드 듣기':'▶ 설명 듣기'}</button><button id="cc" class="cc" aria-pressed="${prefs.cc}" aria-label="자막 ${prefs.cc?'끄기':'켜기'}">자막</button></div>
   <p class="help" id="playInfo" aria-live="off"></p>
   ${om&&anchorOf(s.id)?`<div class="row"><button id="arT" class="sm" aria-pressed="${prefs.ar}">작품 위 그래픽 ${prefs.ar?'켜짐':'꺼짐'}</button></div>`:''}
   ${prefs.cc?`<p class="sum">${esc(s.summary||'')}</p>${q?`<div class="q"><b>생각해 보기</b> · ${esc(q)}</div>`:''}
   <details><summary>원고 전체 보기</summary><div class="notes">${esc(s.transcript||s.notes||'')}</div><button class="sm" id="readAll">원고 전체 읽어 주기</button></details>`:''}
-  ${way}
+  ${previewing||walk?'':way}${walk}
   ${last?`<div class="row"><button class="pri" id="finish">투어 마치기 · 내 컬렉션 보기</button></div>`:''}`;
   $('fav').onclick=()=>{favs=fav?favs.filter(x=>x!==s.id):[...favs,s.id];LS.set('favs',favs);renderVis();say(fav?'컬렉션에서 뺐어요':'컬렉션에 담았어요')};
   $('say').onclick=()=>speaking?stopSpeak():playStop();
@@ -449,6 +504,7 @@ function renderVis(){
   const st=$('art'); if(st){st.onclick=()=>{st.classList.toggle('big');st.setAttribute('aria-expanded',st.classList.contains('big'))}; st.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();st.click()}}; if(speaking) stageVideo(true)}
   loadSubs(s.id);
   if(last) $('finish').onclick=finish;
+  if($('pvEnd')) $('pvEnd').onclick=endPreview; bindWalk();
   renderBtn();
 }
 function stageHtml(s,om){
@@ -466,24 +522,85 @@ function parseSubs(t){const out=[]; for(const b of t.replace(/\r/g,'').split(/\n
   out.push({a:sec(a),b:sec(c),t:L.slice(i+1).join('\n').replace(/<[^>]+>/g,'').trim()})} return out}
 async function loadSubs(id){if(subsFor===id) return; subsFor=id; subs=[]; const m=M(id,'sub'); if(!m) return; try{const t=await (await fetch(m.url)).text(); if(subsFor===id) subs=parseSubs(t)}catch(e){}}
 function showCap(t){capNow=t||''; const c=$('cap'); if(!c) return; c.textContent=capNow; c.hidden=!(prefs.cc&&capNow)}
-function finish(){const L=favs.map(S); sheet('투어를 마쳤어요',`<p>함께해 주셔서 감사합니다. 오늘 담은 작품 ${L.length}점이에요.</p>${L.map(s=>`<div class="fac"><b>${esc(s.title)}</b><small lang="en">${esc(s.en||'')}</small></div>`).join('')}${L.length?'<div class="row"><button class="pri" id="cpF">목록 복사</button></div>':''}`,el=>{const b=el.querySelector('#cpF'); if(b) b.onclick=()=>navigator.clipboard?.writeText(L.map(s=>`${s.title} (${s.en})`).join('\n')).then(()=>b.textContent='복사했어요').catch(()=>{})})}
+function bindWalk(){ if($('chk')) $('chk').onclick=checkIn; if($('arr')) $('arr').onclick=()=>{stopSpeak();go(idx()+1);if(prefs.pocket&&!stream) pocketPaused=true;renderVis()} }
+function trustHtml(){const g=CFG.guide||{}; return `<button class="trust" id="trustB" aria-label="가이드 소개 보기">${g.photo?`<img src="${esc(g.photo)}" alt="">`:`<span class="pic" aria-hidden="true">${esc((g.name||'G')[0])}</span>`}<span><b>가이드 ${esc(g.name||'')}가 직접 안내해요</b><small>${esc(g.licence||'')}</small><small>가이드 소개 · 후기 ▸</small></span></button>`}
+function bindTrust(){ if($('trustB')) $('trustB').onclick=aboutSheet }
+function ask(){ const k=kakao(); if(k) window.open(k,'_blank','noopener'); else toast('카카오톡 링크를 준비 중이에요') }
+function aboutSheet(){const g=CFG.guide||{}, R=CFG.reviews||[];
+  sheet('가이드 소개',`${g.photo?`<img class="about-pic" src="${esc(g.photo)}" alt="가이드 ${esc(g.name||'')} 사진">`:''}<h3 style="text-align:center;margin:6px 0">${esc(g.name||'')}</h3>
+  <p style="text-align:center" class="help">${esc(g.licence||'')}</p><p>${esc(g.bio||'')}</p>
+  ${kakao()||isGuide?`<div class="row"><button class="pri" id="askS">가이드에게 물어보기 (카카오톡)</button></div>`:''}
+  <h3>만족 보장</h3><p>${esc(CFG.refund||'')}</p>
+  <h3>베타 참가자 후기</h3>${R.length?R.map(r=>`<div class="fac"><b>${'★'.repeat(Math.max(0,Math.min(5,r.stars|0)))} ${esc(r.name||'')}</b><div>${esc(r.text||'')}</div></div>`).join(''):`<p class="help">${isGuide?'(No reviews yet: they go in config.json “reviews”.)':'첫 후기를 기다리고 있어요.'}</p>`}
+  <h3>자주 묻는 질문</h3>${(CFG.faq||[]).map(f=>`<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}
+  <p class="fine">${esc(CFG.disclaimer||'')}</p><div class="row"><button class="sm" id="credS">저작권 · 출처</button></div>`,el=>{const b=el.querySelector('#askS'); if(b) b.onclick=ask; el.querySelector('#credS').onclick=creditsSheet})}
+function creditsSheet(){ const g=CFG.guide||{}, mc=Object.entries(pubMedia).filter(([id,m])=>m.credit).map(([id,m])=>({what:S(id).title,by:m.credit})), lc=all().filter(x=>x.credit&&!pubMedia[x.id]?.credit).map(x=>({what:x.title,by:x.credit}));
+  const rows=[...(CFG.credits||[]),...mc,...lc];
+  sheet('저작권 · 출처',`<h3>투어 원고와 해설</h3><p>투어 동선, 원고, 오디오 해설 © ${esc(g.name||'')}. 무단 복제와 배포를 금합니다.</p>
+  <h3>작품 이미지 · 영상</h3>${rows.length?rows.map(r=>`<div class="fac"><b>${esc(r.what||'')}</b><small>${esc(r.by||'')}${r.licence?' · '+esc(r.licence):''}</small>${/^https:\/\//.test(r.url||'')?`<a href="${esc(r.url)}" target="_blank" rel="noopener">원본 보기</a>`:''}</div>`).join(''):'<p class="help">작품 이미지와 애니메이션은 퍼블릭 도메인 원본을 바탕으로 직접 제작하며, 출처를 여기와 각 작품 화면에 밝혀요.</p>'}
+  <h3>소프트웨어</h3><div class="fac"><b>OpenCV.js 4.12</b><small>Apache License 2.0 · © OpenCV team, opencv-js 패키지 © TechStark</small><a href="licenses/opencv-LICENSE.txt" target="_blank">라이선스 전문</a></div>
+  <p class="help">글꼴은 휴대폰에 기본으로 들어 있는 글꼴을 사용하고, 아이콘과 예시 그래픽은 직접 만들었어요.</p>
+  <h3>상표 · 관계</h3><p class="fine">${esc(CFG.disclaimer||'')} ‘루브르’는 장소를 안내하기 위한 표기이며, 루브르 박물관의 로고나 공식 자료를 사용하지 않습니다.</p>`)}
+function tipsSheet(){ const gen=(CFG.notices||[]).filter(n=>!n.stop);
+  sheet('방문 전 꼭 알아두기',`${gen.map(n=>`<div class="${n.type==='closed'?'notice':'q'}">${esc(n.text)}</div>`).join('')}<ol>${(CFG.tips||[]).map(t=>`<li style="margin:8px 0">${esc(t)}</li>`).join('')}</ol>
+  <div class="row"><button id="offB">오프라인 저장 (와이파이 없이 쓰기)</button></div><p class="fine">운영 정보는 바뀔 수 있어요. 방문 전 louvre.fr에서 확인하세요.</p>`,el=>{el.querySelector('#offB').onclick=e=>saveOffline(e.target)})}
+function mapSheet(){
+  const L=all().filter(s=>!s.waypoint), A=active(), cur=A[idx()], ci=cur?L.findIndex(x=>x.id===cur.id):-1; let html='', sec='';
+  for(const [i,s] of L.entries()){ const sc=SECTIONS.find(x=>x[0]===s.id); if(sc&&sc[1]!==sec){sec=sc[1]; html+=`<li class="sec">${esc(sec)}</li>`}
+    const fac=facs.filter(f=>f.near===s.id).map(f=>typeName(f.type)), cls=s.skip?'off':cur&&s.id===cur.id?'now':i<ci?'done':'';
+    html+=`<li class="${cls}"><span class="dot" aria-hidden="true"></span><button class="hd" ${s.skip?'disabled':`data-here="${esc(s.id)}"`}><b>${i+1}. ${esc(s.title)}</b><small>${[s.room,s.skip?(s.closed||'오늘 볼 수 없어요'):'',fac.length?'근처: '+fac.join(', '):'',cls==='now'?'지금 여기':''].filter(Boolean).map(esc).join(' · ')}</small></button></li>` }
+  const img=CFG.mapImage||M('__map','ov')?.url;
+  sheet('지도 · 전체 동선',`${img?`<img src="${esc(img)}" alt="루브르 동선 지도" style="width:100%;border-radius:12px">`:''}<p class="help">작품을 누르면 ‘여기 있어요’로 위치를 맞출 수 있어요.</p><ol class="route">${html}</ol>`,
+    el=>el.querySelectorAll('[data-here]').forEach(b=>b.onclick=()=>{const j=active().findIndex(x=>x.id===b.dataset.here); if(j<0) return; closeSheet(); go(j); toast('위치를 맞췄어요')}))}
+function previewSheet(){ const P=(CFG.preview||[]).map(S).filter(s=>s&&s.title);
+  sheet('미리 체험하기',`<p>집에서도 들어 볼 수 있는 작품이에요. 실제 투어에서는 작품 앞에 서면 자동으로 시작돼요.</p>${P.map(s=>`<div class="row"><button data-pv="${esc(s.id)}">▶ ${esc(s.title)}</button></div>`).join('')}`,
+    el=>el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{unlockAudio(); closeSheet(); previewing=true; subsFor=null; const id=b.dataset.pv; if(S(id).skip) ed(id,{skip:false}); curId=id; renderVis(); playStop()}))}
+function endPreview(){stopSpeak(); previewing=false; subsFor=null; curId=LS.get('cur-'+slot,null); renderVis()}
+async function saveOffline(btn){
+  const urls=['./','index.html','stops.json','opencv.js','media.json','config.json','manifest.json','icon-180.png','icon-512.png'], pub=Object.entries(media).filter(([k,m])=>m.src==='pub'), total=urls.length+pub.length; let ok=0;
+  for(const u of urls){try{const r=await fetch(u,{cache:'reload'}); if(r.ok) ok++}catch(e){} btn.textContent=`저장 중… ${ok}/${total}`}
+  for(const [k] of pub){try{const [id,kk]=k.split('|'), r=await fetch(pubMedia[id][kk]); if(r.ok){const b=await r.blob(); await put('media',{blob:b,type:media[k].type},'pub:'+k); media[k]={...media[k],url:URL.createObjectURL(b)}; ok++}}catch(e){} btn.textContent=`저장 중… ${ok}/${total}`}
+  btn.textContent=ok===total?'오프라인 저장 완료 ✓':`일부만 저장됐어요 (${ok}/${total}) · 다시 눌러 주세요`}
+async function recapImage(seen){
+  const c=document.createElement('canvas'), w=1080, h=1350; c.width=w; c.height=h; const x=c.getContext('2d');
+  x.fillStyle='#14213d'; x.fillRect(0,0,w,h); x.fillStyle='#ff7a1a'; x.fillRect(0,0,w,14);
+  x.fillStyle='#fff'; x.font='800 64px -apple-system,sans-serif'; x.fillText('나의 루브르 투어',70,140);
+  x.font='400 34px -apple-system,sans-serif'; x.fillStyle='#c9d1e0'; x.fillText(`${new Date().toLocaleDateString('ko-KR')} · 작품 ${seen.length}점 · 가이드 ${CFG.guide?.name||''}`,70,200);
+  x.font='500 36px -apple-system,sans-serif'; let y=290; const max=Math.floor((h-380)/54);
+  for(const s of seen.slice(0,max)){x.fillStyle=favs.includes(s.id)?'#ff7a1a':'#fff'; x.fillText((favs.includes(s.id)?'♥ ':'· ')+s.title.slice(0,30),70,y); y+=54}
+  if(seen.length>max){x.fillStyle='#c9d1e0'; x.fillText(`외 ${seen.length-max}점`,70,y)}
+  x.font='400 28px -apple-system,sans-serif'; x.fillStyle='#c9d1e0'; x.fillText(location.host+location.pathname,70,h-60);
+  return new Promise(r=>c.toBlob(r,'image/png'))}
+function finish(){const L=favs.map(S); sheet('투어를 마쳤어요',`<p>함께해 주셔서 감사합니다. 오늘 담은 작품 ${L.length}점이에요.</p>${L.map(s=>`<div class="fac"><b>${esc(s.title)}</b><small lang="en">${esc(s.en||'')}</small></div>`).join('')}${L.length?'<div class="row"><button class="sm" id="cpF">목록 복사</button></div>':''}
+  <div class="row"><button class="pri" id="rcB">오늘의 투어 카드 만들기</button></div><div id="rcBox"></div>
+  <h3>후기를 남겨 주세요</h3><div class="stars" role="group" aria-label="별점">${[1,2,3,4,5].map(n=>`<button data-st="${n}" aria-pressed="false" aria-label="${n}점">★</button>`).join('')}</div>
+  <textarea id="rvT" placeholder="좋았던 점, 아쉬운 점을 자유롭게 적어 주세요"></textarea><div class="row"><button id="rvB">후기 보내기</button></div>
+  ${kakao()?'<div class="row"><button class="sm" id="askF">가이드에게 물어보기</button></div>':''}`,el=>{const b=el.querySelector('#cpF'); if(b) b.onclick=()=>navigator.clipboard?.writeText(L.map(s=>`${s.title} (${s.en})`).join('\n')).then(()=>b.textContent='복사했어요').catch(()=>{});
+   let stars=0; el.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{stars=+x.dataset.st; el.querySelectorAll('[data-st]').forEach(y=>y.setAttribute('aria-pressed',+y.dataset.st<=stars))});
+   const af=el.querySelector('#askF'); if(af) af.onclick=ask;
+   el.querySelector('#rcB').onclick=async e=>{const A=active(), i=idx(), seen=A.slice(0,i+1).filter(x=>!x.waypoint); const blob=await recapImage(seen); const f=new File([blob],'louvre-tour.png',{type:'image/png'}); const url=URL.createObjectURL(blob);
+     el.querySelector('#rcBox').innerHTML=`<img src="${url}" alt="오늘 본 작품 ${seen.length}점 요약 카드" style="width:100%;border-radius:12px"><div class="row"><button class="pri" id="shR">공유 · 저장</button></div>`;
+     el.querySelector('#shR').onclick=()=>{ if(navigator.canShare?.({files:[f]})) navigator.share({files:[f],title:'나의 루브르 투어'}).catch(()=>{}); else {const a=document.createElement('a'); a.href=url; a.download='louvre-tour.png'; a.click()} }};
+   el.querySelector('#rvB').onclick=async()=>{const t=`[루브르 투어 후기] ${'★'.repeat(stars)}${stars?'':'(별점 없음)'}\n${el.querySelector('#rvT').value}`; LS.set('review',{stars,text:el.querySelector('#rvT').value,at:Date.now()});
+     try{await navigator.clipboard?.writeText(t)}catch(e){}
+     if(/^https:\/\//.test(CFG.reviewForm||'')) window.open(CFG.reviewForm,'_blank','noopener'); else if(kakao()){toast('후기를 복사했어요. 카카오톡에 붙여 넣어 주세요'); setTimeout(ask,900)} else toast('후기를 복사했어요. 고맙습니다!')}})}
 function playStop(){
   const s=active()[idx()]; if(!s) return; const am=M(s.id,'au');
-  if(am){stopSpeak(); player.src=am.url; player.playbackRate=prefs.rate; player.onended=()=>{speaking=false;renderBtn();stageVideo(false);showCap('')};
+  if(am){stopSpeak(); player.src=am.url; player.playbackRate=prefs.rate; player.onended=()=>{speaking=false;renderBtn();stageVideo(false);showCap('');walkPrompt()};
     if(!subs.length&&s.transcript) showCap(s.transcript.slice(0,160));
     player.ontimeupdate=()=>{const ct=player.currentTime, cue=subs.find(c=>ct>=c.a&&ct<c.b); if(subs.length) showCap(cue?cue.t:''); const p=$('playInfo'); if(p&&player.duration) p.textContent=`${Math.floor(player.currentTime/60)}:${String(Math.floor(player.currentTime%60)).padStart(2,'0')} / ${Math.floor(player.duration/60)}:${String(Math.floor(player.duration%60)).padStart(2,'0')}`};
     player.play().then(()=>{speaking=true;renderBtn();stageVideo(true)}).catch(()=>{}); return}
   stageVideo(true);
-  speak(`${s.title}. ${s.summary||''}`);
+  speak(`${s.title}. ${s.summary||''}`,walkPrompt);
 }
 let spTok=0;
-function speak(t){
+function speak(t,done,isWalk){
   if(!('speechSynthesis' in window)) return; stopSpeak(); const tok=++spTok;
   const parts=(t.replace(/[;/=]/g,', ').match(/[^.?!\n]+[.?!]?/g)||[t]).map(p=>p.trim()).filter(Boolean); if(!parts.length) return;
   speaking=true; renderBtn(); const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));
   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p); u.lang='ko-KR'; u.rate=prefs.rate; if(v)u.voice=v;
     u.onstart=()=>{const el=$('playInfo'); if(tok!==spTok) return; if(el) el.textContent=`읽는 중 ${i+1} / ${parts.length}`; showCap(p)};
-    if(i===parts.length-1) u.onend=()=>{if(tok===spTok){speaking=false;renderBtn();stageVideo(false);showCap('')}}; speechSynthesis.speak(u)});
+    if(i===parts.length-1) u.onend=()=>{if(tok===spTok){speaking=false;renderBtn();stageVideo(false);showCap('');done&&done()}}; speechSynthesis.speak(u)});
 }
 function stopSpeak(){spTok++; try{speechSynthesis.cancel()}catch(e){} try{player.pause()}catch(e){} speaking=false; renderBtn(); stageVideo(false); showCap('')}
 function renderBtn(){const b=$('say'); if(!b) return; const s=active()[idx()], am=s&&M(s.id,'au'); b.textContent=speaking?'■ 멈추기':am?'▶ 오디오 가이드 듣기':'▶ 설명 듣기'; if(!speaking&&$('playInfo')) $('playInfo').textContent=''}
@@ -517,14 +634,17 @@ function facSheet(type='toilet'){
 $('helpBtn').onclick=()=>{ if(mode!=='vis') $('modeBtn').click();
   const s=active()[idx()];
   sheet('도움',`<div class="row"><button class="pri" data-h="lost">현재 위치 다시 찾기</button></div>
+  <div class="row"><button data-h="here">지도 · 여기 있어요 (위치 직접 맞추기)</button></div>
   <div class="row"><button data-h="fac">화장실 · 편의시설</button></div>
+  ${kakao()||isGuide?'<div class="row"><button data-h="ask">가이드에게 물어보기 (카카오톡)</button></div>':''}
   ${s&&active()[idx()+1]?`<div class="row"><button data-h="blocked">길이 막혔어요</button></div>`:''}
   <div class="row"><button data-h="cam">${camOff?'카메라 다시 켜기':'카메라 끄기 (배터리 절약 · 오디오만)'}</button></div>
   <p class="help">찾기 어려우면 가까운 직원에게 ‘Toilettes?’ 또는 지도 앱의 루브르 실내 지도를 이용하세요.</p>`,el=>{
     el.querySelector('[data-h=lost]').onclick=()=>{closeSheet();startLost()};
     el.querySelector('[data-h=fac]').onclick=()=>facSheet();
+    el.querySelector('[data-h=here]').onclick=()=>mapSheet(); const ak=el.querySelector('[data-h=ask]'); if(ak) ak.onclick=ask;
     const bl=el.querySelector('[data-h=blocked]'); if(bl) bl.onclick=()=>{closeSheet(); note(s.blocked?`<b>우회 경로</b> · ${esc(s.blocked)}`:'이 구간의 우회 경로 안내가 없어요. 안내 표지판을 따라 다음 작품으로 가신 뒤 도움 ▸ 다시 찾기를 눌러 주세요.')};
-    el.querySelector('[data-h=cam]').onclick=async()=>{closeSheet(); if(camOff){unlockAudio(); if(await startCamera()){ $('startCam').hidden=true; if(!loopOn){loopOn=true;loop()} }} else {stopCamera(); $('stage').hidden=true; say('카메라를 껐어요. 이전, 다음 버튼으로 이동하세요.')} renderVis()};
+    el.querySelector('[data-h=cam]').onclick=async()=>{closeSheet(); if(camOff){unlockAudio(); if(await startCamera()){ $('startCam').hidden=true; if(!loopOn){loopOn=true;loop()} }} else {stopCamera(); pocketPaused=false; $('stage').hidden=true; say('카메라를 껐어요. 이전, 다음 버튼으로 이동하세요.')} renderVis()};
   });
 };
 let loopOn=false; const _loop=loop; loop=async()=>{loopOn=true;return _loop()};
@@ -543,6 +663,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function menu(){
   const sizes=[[15,'작게'],[17,'보통'],[20,'크게'],[23,'아주 크게']], rates=[[.85,'천천히'],[1,'보통'],[1.2,'빠르게']];
   sheet('메뉴',`<div class="row"><button data-m="list">전체 작품 목록</button><button data-m="favs">내 컬렉션 (${favs.length})</button></div>
+  <div class="row"><button data-m="map">지도 · 동선</button><button data-m="about">가이드 소개 · 후기</button></div>
+  <div class="row"><button data-m="tips">방문 전 꼭 알아두기</button><button data-m="off">오프라인 저장</button></div>
+  <div class="row"><button class="sm" data-m="cred">저작권 · 출처</button></div>
+  <h3>걷는 동안</h3><div class="row" role="group" aria-label="걷는 동안">${[[1,'오디오 중심 (화살표는 갈림길만)'],[0,'항상 카메라 · 화살표']].map(([v,l])=>`<button class="sm" aria-pressed="${prefs.pocket===!!v}" data-pk="${v}">${l}</button>`).join('')}</div>
   <h3>글자 크기</h3><div class="row" role="group" aria-label="글자 크기">${sizes.map(([v,l])=>`<button class="sm" aria-pressed="${prefs.fs===v}" data-fs="${v}">${l}</button>`).join('')}</div>
   <h3>읽어 주는 속도</h3><div class="row" role="group" aria-label="읽는 속도">${rates.map(([v,l])=>`<button class="sm" aria-pressed="${prefs.rate===v}" data-rate="${v}">${l}</button>`).join('')}</div>
   <h3>도착하면 설명 자동 재생</h3><div class="row" role="group" aria-label="자동 재생">${[[1,'켜기'],[0,'끄기']].map(([v,l])=>`<button class="sm" aria-pressed="${prefs.auto===!!v}" data-auto="${v}">${l}</button>`).join('')}</div>
@@ -551,6 +675,8 @@ function menu(){
   <p class="help">소리를 못 들을 때는 <b>자막</b>을 켜면 글로 볼 수 있어요. 관람 매너: 플래시 없이, 이어폰으로 들어 주세요.</p>`,el=>{
     el.querySelector('[data-m=list]').onclick=()=>{const A=active(), c=idx(); sheet('전체 작품 목록',`<ol class="list">${A.map((s,i)=>`<li class="${s.waypoint?'wp':''}"><button class="hd" data-j="${i}" ${i===c?'aria-current="step"':''}><span class="n">${i+1}</span><b>${esc(s.title)}</b>${i===c?'<span class="flag ok">지금</span>':''}${favs.includes(s.id)?'<span class="flag">♥<span class="sr">저장됨</span></span>':''}</button></li>`).join('')}</ol>`,e2=>e2.querySelectorAll('[data-j]').forEach(d=>d.onclick=()=>{closeSheet();go(+d.dataset.j)}))};
     el.querySelector('[data-m=favs]').onclick=finish;
+    el.querySelector('[data-m=cred]').onclick=creditsSheet; el.querySelector('[data-m=map]').onclick=mapSheet; el.querySelector('[data-m=about]').onclick=aboutSheet; el.querySelector('[data-m=tips]').onclick=tipsSheet; el.querySelector('[data-m=off]').onclick=e=>saveOffline(e.target);
+    el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{prefs.pocket=b.dataset.pk==='1';LS.set('prefs',prefs); if(!prefs.pocket&&pocketPaused){pocketPaused=false; checkIn()} menu()});
     el.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{prefs.fs=+b.dataset.fs;LS.set('prefs',prefs);setFs();menu()});
     el.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{prefs.rate=+b.dataset.rate;LS.set('prefs',prefs);menu()});
     el.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{prefs.auto=b.dataset.auto==='1';LS.set('prefs',prefs);menu()});
@@ -616,6 +742,9 @@ function editor(s){
   <p class="help">${s.dir!=null?`Direction to next stop: ${Math.round(s.dir)}° ${card(s.dir)}`:'Direction to next stop: not set'}</p>
   <label>Walking hint to next stop (visitors see this; mention floors/stairs)</label><input data-f="hint" data-id="${id}" value="${esc(s.hint||'')}" placeholder="예: 계단을 올라 1층, 오른쪽 전시실로">
   <label>If the way is blocked (alternate path)</label><input data-f="blocked" data-id="${id}" value="${esc(s.blocked||'')}" placeholder="예: 77번 전시실을 통해 돌아가세요">
+  <label>Media credit &amp; licence (visitors see it, e.g. “원본: Wikimedia Commons, Public Domain”)</label><input data-f="credit" data-id="${id}" value="${esc(s.credit||'')}">
+  <label>Room / floor (visitors see it on the map)</label><input data-f="room" data-id="${id}" value="${esc(s.room||'')}" placeholder="예: 드농관 1층 711호">
+  <div class="row"><button class="sm" data-jn="${id}" aria-pressed="${!!s.junction}">Tricky junction after this stop: ${s.junction?'arrow ON in pocket mode':'off'}</button></div>
   <div class="row"><button class="sm" data-wp="${id}">+ Add waypoint after this (stairs / turn)</button></div>
   ${s.waypoint?'':`<h3>Media</h3>
   <p class="help">Overlay: ${om?(om.src==='demo'?'built-in example':om.src==='pub'?'published file':'your '+om.type):'none'} · Audio: ${am?(am.src==='pub'?'published file':am.src==='demo'?'example':'your recording'):'none (summary is read aloud)'} · Subtitles: ${M(s.id,'sub')?'yes':'none'}</p>
@@ -642,7 +771,8 @@ function editor(s){
 function openRow(id){openId=id; testId=null; arHide(); renderSet(); const li=id&&$('r-'+id); if(li) li.scrollIntoView({block:'nearest'})}
 let upFor=null;
 $('slist').onclick=async e=>{
-  const t=e.target.closest('[data-open],[data-scan],[data-test],[data-dir],[data-skip],[data-rep],[data-clear],[data-up],[data-rm],[data-anchor],[data-wp],[data-delx]'); if(!t) return; const d=t.dataset;
+  const t=e.target.closest('[data-open],[data-scan],[data-test],[data-dir],[data-skip],[data-rep],[data-clear],[data-up],[data-rm],[data-anchor],[data-wp],[data-delx],[data-jn]'); if(!t) return; const d=t.dataset;
+  if(d.jn){ed(d.jn,{junction:!S(d.jn).junction}); renderSet(); return}
   if(d.open){openRow(openId===d.open?null:d.open);return}
   if(d.scan){ if(!stream){banner('Tap the camera button first');return}
     if(scanId===d.scan){stopScan();return} if(scanId) stopScan(); testId=null;
