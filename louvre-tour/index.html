@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>루브르 투어</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="루브르 투어">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f5f1ea;--ink:#1b1b1b;--mut:#5c574f;--line:#e3dccf;--card:#fffdf8;--acc:#0f6e6e;--hot:#c2410c;--arrow:#ff7a1a;--ok:#11603c;--warn:#8a3a10;--fs:17px}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#14213d;color:#fff;position:sticky;top:0;z-index:20}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none}
+header button{background:rgba(255,255,255,.16);color:#fff;font-size:15px}
+#load{font-size:14px;color:var(--mut);padding:6px 14px;margin:0}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:12px;border:0;padding:0 14px;background:var(--line);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:#fff}
+button.hot{background:var(--hot);color:#fff}
+button.big{min-height:56px;font-size:1.05em;width:100%}
+button.sm{font-size:15px;padding:0 10px;border-radius:10px}
+button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid #14213d;box-shadow:0 0 0 5px #fff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#stage{position:relative;background:#111;height:min(44vh,520px);overflow:hidden}
+#stage.off{height:auto;min-height:0}
+video#vid,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#arov{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+#arov>*{position:absolute;object-fit:contain}
+#startCam{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;background:radial-gradient(circle at 50% 40%,#24345c,#0b1222);text-align:center;padding:20px;z-index:5}
+#startCam p{margin:0;opacity:.9;font-size:15px;max-width:330px}
+#startCam .ghost{background:transparent;color:#fff;text-decoration:underline;font-weight:400}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;color:#fff;font-size:14px;padding:6px 10px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none;z-index:3}
+#banner{position:absolute;left:0;right:0;bottom:0;padding:8px 14px 10px;background:rgba(0,0,0,.72);color:#fff;font-size:18px;font-weight:700;line-height:1.3;pointer-events:none;z-index:3;text-shadow:0 1px 2px #000}
+#banner:empty{display:none}
+#banner small{display:block;font-size:15px;font-weight:400;margin-top:2px}
+#toast{position:absolute;left:50%;top:36px;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:700;border-radius:99px;padding:8px 16px;z-index:4;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#floor{position:absolute;left:0;right:0;top:30%;bottom:22%;perspective:260px;perspective-origin:50% 10%;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:2}
+#arrow{width:96px;height:156px;transform-style:preserve-3d;transition:transform .15s linear;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+#arrow svg{width:100%;height:100%}
+.c{opacity:.25;animation:ch 1.2s infinite}.c2{animation-delay:.2s}.c1{animation-delay:.4s}
+@keyframes ch{0%,100%{opacity:.25}30%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.c{animation:none;opacity:.8}#arrow{transition:none}}
+#prog{height:6px;background:var(--line)}#prog i{display:block;height:100%;background:var(--acc);width:0}
+main{max-width:640px;margin:0 auto;padding:10px 14px 40px}
+.row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.row>*{flex:1 1 0}
+.stopcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.step{display:inline-block;background:var(--acc);color:#fff;font-weight:700;border-radius:99px;padding:1px 10px;font-size:15px}
+.meta{color:var(--mut);font-size:15px;margin:6px 0 0}
+.stopcard h2{font-size:1.45em;line-height:1.25;margin:6px 0 2px;display:flex;gap:8px;align-items:flex-start}
+.stopcard h2 span{flex:1}
+.fav{background:none;width:48px;padding:0;font-size:26px;color:var(--mut);flex:none}
+.fav[aria-pressed=true]{background:none;color:#c0264d}
+.en{color:var(--mut);font-size:15px;margin:0}
+.sum{font-size:1.05em;margin:12px 0}
+.q{background:#eef6f6;border-radius:12px;padding:10px 12px;margin:10px 0}
+.q b{color:var(--acc)}
+.way{background:#fff3e8;border-radius:12px;padding:10px 12px;margin:10px 0}
+.notes{white-space:pre-wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.art{position:relative;margin:12px 0 6px;border-radius:14px;overflow:hidden;background:#1d2733;aspect-ratio:4/3;cursor:zoom-in}
+.art img,.art video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.art.big{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;aspect-ratio:auto;cursor:zoom-out}
+.art .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#f3ead9;text-align:center;padding:16px;background:linear-gradient(160deg,#2a3a4f,#14213d)}
+.art .ph i{font-style:normal;font-size:40px}.art .ph small{color:#c9c2b4}
+.cap{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.78);color:#fff;border-radius:10px;padding:8px 10px;font-size:1.05em;line-height:1.4;text-align:center}
+.art.big .cap{bottom:28px;font-size:1.25em}
+.ctl{display:flex;gap:8px;align-items:stretch}.ctl #say{flex:1}
+.ctl .cc{flex:none;min-width:64px;font-weight:800}.cc[aria-pressed=true]{background:var(--ink,#14213d);color:#fff}
+.media img,.media video{width:100%;border-radius:12px;background:#000;display:block;margin:8px 0}
+audio{width:100%;margin:6px 0}
+details{margin:8px 0}summary{cursor:pointer;color:var(--acc);font-weight:600;min-height:44px;display:flex;align-items:center}
+.flag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:#4f4a43;margin-left:3px}
+.flag.ok{background:#dcefe5;color:var(--ok)}.flag.skip{background:#f6e2d6;color:var(--warn)}.flag.m{background:#e4e7f5;color:#3b4a8a}
+.alert{background:#fff3e8;border:1px solid #f3c9a6;border-radius:12px;padding:10px 12px;margin:10px 0}
+.good{background:#dcefe5;border-color:#9cd3b6}
+.list{list-style:none;padding:0;margin:0}
+.list>li{border-bottom:1px solid var(--line)}
+.list .hd{display:flex;align-items:center;gap:10px;padding:10px 4px;width:100%;background:none;text-align:left;font-weight:400;border-radius:0}
+.list .hd b{flex:1;font-weight:600;line-height:1.3}
+.list .hd .n{width:28px;color:var(--mut);font-size:14px;text-align:right;flex:none}
+.list li.skip .hd b{text-decoration:line-through;color:var(--mut)}
+.list li.wp .hd b{font-style:italic}
+.list li.open{background:var(--card)}
+.ed{padding:4px 10px 14px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 2px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;border-radius:10px;border:1px solid #cfc6b6;padding:8px 10px;background:#fff;color:var(--ink)}
+input[type=range]{padding:0;border:0;background:none;min-height:36px}
+textarea{min-height:90px}
+h3{font-size:17px;margin:22px 0 6px}
+p.help{color:var(--mut);font-size:15px;margin:6px 0}
+#sheet{position:fixed;inset:0;background:rgba(10,14,25,.45);z-index:30;display:flex;align-items:flex-end}
+#sheet>div{background:var(--bg);width:100%;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+#sheet h2{font-size:20px;margin:4px 0 10px;display:flex;align-items:center}
+#sheet h2 span{flex:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{flex:none}
+.fac{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.fac b{display:block}.fac small{color:var(--mut);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1 id="ttl">루브르 투어</h1>
+<button id="helpBtn">도움</button>
+<button id="menuBtn">메뉴</button>
+<button id="modeBtn" lang="en" hidden>Guide setup</button>
+</header>
+<p id="load" role="status">작품 인식 엔진을 불러오는 중…</p>
+<div id="stage">
+<video id="vid" playsinline muted autoplay aria-hidden="true"></video>
+<div id="arov" hidden aria-hidden="true"></div>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud" aria-hidden="true"><span id="hudL"></span><span id="hudR"></span></div>
+<div id="toast" hidden aria-hidden="true"></div>
+<div id="floor" hidden aria-hidden="true"><div id="arrow"><svg viewBox="0 0 100 160"><path d="M50 4 L94 58 L66 58 L66 156 L34 156 L34 58 L6 58 Z" fill="#ff7a1a" fill-opacity=".92" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path class="c c3" d="M36 132 L50 118 L64 132"/><path class="c c2" d="M36 108 L50 94 L64 108"/><path class="c c1" d="M36 84 L50 70 L64 84"/></g></svg></div></div>
+<div id="banner" aria-hidden="true"></div>
+<div id="startCam"><button id="camBtn" class="hot big" disabled style="max-width:330px">카메라 켜고 시작하기</button><p>카메라로 작품을 알아보고, 다음 작품 방향을 알려드려요. ‘카메라’와 ‘동작 및 방향’을 허용해 주세요. 이어폰을 연결하면 더 좋아요.</p><button id="noCam" class="ghost">카메라 없이 보기</button></div>
+</div>
+<div id="prog" role="progressbar" aria-label="투어 진행" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i></i></div>
+<div id="sr" class="sr" role="status" aria-live="polite"></div>
+
+<main id="vis">
+<div id="navBox" class="alert" hidden></div>
+<article class="stopcard" id="card"></article>
+<div class="row"><button id="prev" class="sm">◀ 이전</button><button id="next" class="sm">다음 ▶</button></div>
+</main>
+
+<main id="set" lang="en" hidden>
+<div class="alert" id="slotBox"></div>
+<div class="alert" id="homeWarn" hidden>Before scanning: add this page to your Home Screen (Share ▸ Add to Home Screen) and always open it from there. Safari can delete website data that isn't on the Home Screen, and the two keep separate storage.</div>
+<div class="row"><button id="slotBtn" class="sm"></button><button id="quick" class="sm">Quick home rehearsal: first 5 stops</button></div>
+<p class="help">Walk the route in order. Tap a stop, <b>Scan</b> it (pan slowly for ~15 s: visitor distance, closer, ±20°), then step back and tap <b>Test</b>. Face the way to the next stop and tap <b>Set direction</b>. Add a <b>waypoint</b> at stairs and turns. Media can be added at home; scans and directions on site.</p>
+<p id="setSum"><b></b></p>
+<ol class="list" id="slist"></ol>
+<h3>Facilities (toilets, cloakroom, café, exits…)</h3>
+<p class="help">On site, open the nearest stop above, face toward the facility and add it here. Visitors then get an arrow to it.</p>
+<div id="facEd"></div>
+<h3>Share with visitor phones / back up</h3>
+<p class="help">Back up after every 10 stops. “Scans + text” is small and is what visitor phones need. Send it to Claude to publish so visitors load it automatically, or AirDrop it.</p>
+<div class="row"><button id="expS" class="sm pri">Prepare: scans + text</button><button id="expM" class="sm">Prepare: everything incl. media</button></div>
+<div class="row"><button id="shareBtn" class="sm hot" hidden>Share file</button></div>
+<div class="row"><button id="impB" class="sm">Load tour file</button><input id="imp" type="file" accept=".json,application/json" hidden></div>
+<div class="row"><button id="cacheAll" class="sm">Download everything for offline</button></div>
+<h3>Reset</h3>
+<div class="row"><button id="clrScans" class="sm">Delete all scans</button><button id="clrEdits" class="sm">Undo all text edits &amp; skips</button></div>
+<p class="help" id="saved"></p>
+</main>
+
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div id="sheetIn"></div></div>
+<input id="fileIn" type="file" hidden>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const W=360, FOV=60, NFEAT=400, MAXKF=20, KF_MS=600, TICK=300, SLOW=1000, PER_TICK=24, LOST_CHUNK=50, MIN_PER_STOP=4;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=(v,d)=>{v=+v;return Number.isFinite(v)?v:d};
+const norm=a=>((a%360)+360)%360, diff=(a,b)=>((a-b+540)%360)-180;
+const card=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(norm(d)/45)%8];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// guide tools are hidden from visitors: open with ?guide=1 once, or hold the title for 2 seconds
+if(/[?&#]guide/.test(location.href)) LS.set('guide',true);
+let isGuide=LS.get('guide',false);
+let cv=null, orb=null, bf=null, stream=null, mode='vis', camOff=false, wake=null, actx=null;
+let heading=null, pitch=60;
+let slot=LS.get('slot',isGuide?'practice':'real');   // 'practice' (home rehearsal) or 'real' (Louvre)
+let BASE=[], edits={}, facs=[], extras=[];
+const kfs=[];         // {sid, desc, pts, hd, anchor, w, h}
+const media={};       // "id|ov"/"id|au" -> {url,type,src:'local'|'pub'}
+let pubMedia={};
+let prefs={fs:17,auto:true,ar:true,rate:1,cc:false,...LS.get('prefs',{})};
+let favs=LS.get('favs',[]);
+const can=document.createElement('canvas'); can.width=W; can.height=270; const ctx=can.getContext('2d',{willReadFrequently:true});
+const ov=$('ov'), octx=ov.getContext('2d');
+const setFs=()=>document.documentElement.style.setProperty('--fs',prefs.fs+'px'); setFs();
+
+// ---------- built-in example media (replace with your own in Guide setup) ----------
+const svgUri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+const DEMO={
+ medieval:{type:'image',alt:'1190년 요새의 원래 모습을 그린 예시 그래픽: 탑과 성벽, 해자',url:svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><g fill="rgba(245,236,214,.82)" stroke="#5a4630" stroke-width="3"><rect x="40" y="120" width="320" height="150"/><rect x="20" y="80" width="60" height="190"/><rect x="320" y="80" width="60" height="190"/><rect x="170" y="40" width="60" height="230"/></g><g fill="#5a4630"><path d="M20 80 l30 -40 l30 40z M320 80 l30 -40 l30 40z M170 40 l30 -36 l30 36z"/>${[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${48+i*31}" y="108" width="16" height="12"/>`).join('')}<rect x="185" y="200" width="30" height="70" rx="15"/></g><rect x="0" y="270" width="400" height="30" fill="rgba(70,130,180,.6)"/><text x="200" y="292" font-size="16" text-anchor="middle" fill="#fff" font-family="sans-serif">해자 (물이 찬 도랑)</text><text x="200" y="160" font-size="18" text-anchor="middle" fill="#5a4630" font-family="sans-serif" font-weight="700">1190년 요새 재현 (예시)</text></svg>`)},
+ monalisaAnn:{type:'image',alt:'모나리자의 미소, 눈썹, 스푸마토 배경을 짚어 주는 예시 그래픽',url:svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" font-family="sans-serif" font-size="15" font-weight="700"><rect x="4" y="4" width="292" height="392" fill="none" stroke="#ff7a1a" stroke-width="4" rx="6"/><g stroke="#fff" stroke-width="3" fill="none"><circle cx="150" cy="118" r="26"/><circle cx="150" cy="160" r="18"/><path d="M40 60 C80 40 120 70 150 60"/></g><g fill="#fff" stroke="#000" stroke-width=".6"><text x="186" y="112">눈썹이 없어요?</text><text x="176" y="166">애매한 미소</text><text x="14" y="50">스푸마토 · 공기원근법</text></g></svg>`)}
+};
+
+// ---------- data ----------
+const baseOf=id=>BASE.find(x=>x.id===id)||extras.find(x=>x.id===id)||{id,title:id};
+const S=id=>{const o={...baseOf(id)},e=edits[id]||{};for(const k in e) if(e[k]!==undefined&&e[k]!==null) o[k]=e[k];return o};
+function all(){const out=[];const add=id=>{out.push(S(id));for(const x of extras.filter(x=>x.after===id)) add(x.id)};add('__start');for(const b of BASE) add(b.id);return out.filter(s=>s.id!=='__start')}
+const active=()=>all().filter(s=>!s.skip);
+const kfCount=id=>kfs.reduce((n,k)=>n+(k.sid===id&&!k.anchor),0);
+const anchorOf=id=>kfs.find(k=>k.sid===id&&k.anchor);
+function ed(id,patch){edits[id]={...(edits[id]||{}),...patch};saveMetaSoon()}
+const question=s=>{const m=(s.notes||'').match(/[^.!?\n]{6,80}\?/);return m?m[0].trim():''};
+// rehearsal example for the full audio + animation + subtitles flow (practice slot / guide only)
+const DEMO_AV={monalisa:{ov:{type:'video',url:'media/demo-anim.mp4',alt:'예시 애니메이션 (교체용 자리)'},au:{type:'audio',url:'media/demo-voice.mp3'},sub:{type:'text',url:'media/demo.vtt'}}};
+const demoOK=()=>slot==='practice';
+const M=(id,k)=>media[id+'|'+k]||(demoOK()&&DEMO_AV[id]?.[k]?{...DEMO_AV[id][k],src:'demo'}:null)||(demoOK()&&k==='ov'&&DEMO[id]?{...DEMO[id],src:'demo'}:null);
+let curId=LS.get('cur-'+slot,null);
+const idx=()=>active().findIndex(s=>s.id===curId);
+const say=t=>{$('sr').textContent='';setTimeout(()=>$('sr').textContent=t,50)};
+
+// ---------- boot ----------
+(async()=>{
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  try{navigator.storage?.persist?.()}catch(e){}
+  try{BASE=await (await fetch('stops.json')).json()}catch(e){$('load').textContent='작품 목록을 불러오지 못했어요. 새로고침해 주세요.';return}
+  try{
+    const r=await fetch('opencv.js'); const rd=r.body.getReader(); const parts=[]; let got=0;
+    for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); got+=value.length;
+      $('load').textContent=`작품 인식 엔진을 불러오는 중… ${Math.min(99,Math.round(got/108728))}%`}
+    const url=URL.createObjectURL(new Blob(parts,{type:'text/javascript'})); const s=document.createElement('script'); s.src=url;
+    await new Promise((ok,no)=>{s.onload=ok;s.onerror=no;document.body.appendChild(s)}); URL.revokeObjectURL(url);
+    let c=window.cv; if(c instanceof Promise) c=await c;
+    if(!c.Mat) await new Promise(ok=>{c.onRuntimeInitialized=ok});
+    cv=c; orb=new cv.ORB(NFEAT); bf=new cv.BFMatcher(cv.NORM_HAMMING,false);
+  }catch(e){$('load').textContent='엔진을 불러오지 못했어요. 인터넷에 연결한 뒤 새로고침해 주세요.'}
+  await loadAll();
+  if(!kfs.length&&slot==='real') await loadPublished();
+  await loadPubMedia(); await loadLocalMedia();
+  guideUI(); ready(); renderVis(); renderSet();
+  $('camBtn').disabled=!cv;
+  window.__tour={ready:true};
+})();
+function ready(){const n=new Set(kfs.map(k=>k.sid)).size;
+  $('load').textContent=!cv?$('load').textContent:isGuide?(n?`Ready · ${n} stops scanned (${slot==='real'?'Louvre':'rehearsal'})`:'Ready · nothing scanned yet'):(n?'준비 완료 · 오프라인에서도 사용할 수 있어요':'준비 완료 · 이전 / 다음 버튼으로 진행할 수 있어요')}
+function guideUI(){
+  $('modeBtn').hidden=!isGuide;
+  $('homeWarn').hidden=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  showSlot();
+}
+let press=null;
+$('ttl').addEventListener('pointerdown',()=>{press=setTimeout(()=>{isGuide=true;LS.set('guide',true);guideUI();ready();toast('가이드 모드가 켜졌어요')},2000)});
+['pointerup','pointerleave','pointercancel'].forEach(e=>$('ttl').addEventListener(e,()=>clearTimeout(press)));
+
+// ---------- camera, compass, audio unlock ----------
+const player=new Audio(); player.preload='auto';
+function unlockAudio(){ // must run synchronously inside the tap
+  try{player.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';player.play().catch(()=>{})}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+}
+function chime(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.15,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.4)}catch(e){}}
+$('camBtn').onclick=async()=>{
+  unlockAudio();
+  try{ if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission() }catch(e){}
+  addEventListener('deviceorientation',onOri,true); addEventListener('deviceorientationabsolute',onOri,true);
+  if(await startCamera()){ $('startCam').hidden=true; setInterval(()=>{$('hudR').textContent=heading==null?'나침반 꺼짐':`${Math.round(heading)}° ${card(heading)}`},400); loop() }
+};
+$('noCam').onclick=()=>{unlockAudio(); camOff=true; $('stage').hidden=true; renderVis(); say('카메라 없이 보기. 이전, 다음 버튼으로 이동하세요.')};
+async function startCamera(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}}});
+    $('vid').srcObject=stream; await $('vid').play(); camOff=false; $('stage').hidden=false;
+    try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+    return true;
+  }catch(e){banner('카메라를 사용할 수 없어요','설정 ▸ Safari ▸ 카메라를 허용한 뒤 새로고침하거나, ‘카메라 없이 보기’를 눌러 주세요.'); $('noCam').hidden=false; return false}
+}
+function stopCamera(){try{stream?.getTracks().forEach(t=>t.stop())}catch(e){} stream=null; camOff=true; $('floor').hidden=true; arHide(); try{wake?.release()}catch(e){} wake=null}
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){try{speechSynthesis.cancel()}catch(e){} if(speaking&&!player.src.startsWith('blob')&&!player.src.startsWith('http')){speaking=false;renderBtn()} return}
+  if(stream&&!camOff){const t=stream.getVideoTracks()[0]; if(!t||t.readyState!=='live') await startCamera(); else {$('vid').play().catch(()=>{}); try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}}
+});
+function onOri(e){
+  if(e.beta!=null) pitch=e.beta;
+  if(e.webkitCompassHeading!=null){ heading=(e.webkitCompassAccuracy!=null&&e.webkitCompassAccuracy<0)?null:e.webkitCompassHeading; compassAcc=e.webkitCompassAccuracy }
+  else if((e.absolute||e.type==='deviceorientationabsolute')&&e.alpha!=null) heading=norm(360-e.alpha);
+}
+let compassAcc=null;
+function banner(a,b=''){$('banner').innerHTML=a?esc(a)+(b?'<small>'+esc(b)+'</small>':''):''}
+let toastT=null; function toast(t){const el=$('toast'); el.textContent=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true,2600)}
+
+// ---------- vision ----------
+function features(src,sharp=false){
+  const sw=src.videoWidth||src.width, sh=src.videoHeight||src.height; if(!sw||!cv) return null;
+  const H=Math.round(W*sh/sw); if(can.height!==H) can.height=H; ctx.drawImage(src,0,0,W,H);
+  const rgba=cv.matFromImageData(ctx.getImageData(0,0,W,H)), g=new cv.Mat(), kp=new cv.KeyPointVector(), desc=new cv.Mat(), m=new cv.Mat();
+  let sh2=null;
+  try{
+    cv.cvtColor(rgba,g,cv.COLOR_RGBA2GRAY); orb.detectAndCompute(g,m,kp,desc);
+    if(sharp){const lap=new cv.Mat(),mu=new cv.Mat(),sd=new cv.Mat(); try{cv.Laplacian(g,lap,cv.CV_64F);cv.meanStdDev(lap,mu,sd);sh2=sd.data64F[0]**2}finally{lap.delete();mu.delete();sd.delete()}}
+  }catch(e){desc.delete(); throw e}
+  finally{rgba.delete();g.delete();m.delete()}
+  const n=kp.size(), pts=new Float32Array(n*2); for(let i=0;i<n;i++){const p=kp.get(i).pt;pts[2*i]=p.x;pts[2*i+1]=p.y} kp.delete();
+  return {desc,pts,n,w:W,h:H,sharp:sh2};
+}
+// live frame f vs keyframe k -> inliers, inlier idx, view offset (deg), homography live->keyframe
+function match(f,k){
+  const none={inl:0,idx:[],dx:0,h:null}; if(f.n<10||k.desc.rows<10) return none;
+  const mv=new cv.DMatchVectorVector(); const a=[],b=[],qi=[];
+  try{ bf.knnMatch(f.desc,k.desc,mv,2);
+    for(let i=0;i<mv.size();i++){const pr=mv.get(i); if(pr.size()>1){const m1=pr.get(0),m2=pr.get(1);
+      if(m1.distance<0.75*m2.distance){a.push(f.pts[2*m1.queryIdx],f.pts[2*m1.queryIdx+1]);b.push(k.pts[2*m1.trainIdx],k.pts[2*m1.trainIdx+1]);qi.push(m1.queryIdx)}} pr.delete()}
+  } finally { mv.delete() }
+  if(qi.length<14) return none;
+  const A=cv.matFromArray(qi.length,1,cv.CV_32FC2,a), B=cv.matFromArray(qi.length,1,cv.CV_32FC2,b), mask=new cv.Mat(); let Hm=null;
+  try{
+    Hm=cv.findHomography(A,B,cv.RANSAC,6,mask); let inl=0,dx=0,h=null; const idx=[];
+    if(!Hm.empty()){for(let i=0;i<qi.length;i++) if(mask.data[i]){inl++;idx.push(qi[i])}
+      h=Array.from(Hm.data64F); const cx=f.w/2,cy=f.h/2,w=h[6]*cx+h[7]*cy+h[8]; if(Math.abs(w)>1e-6){const kx=(h[0]*cx+h[1]*cy+h[2])/w; dx=Math.max(-FOV,Math.min(FOV,(kx-W/2)/W*FOV))}}
+    return {inl,idx,dx,h};
+  } finally { A.delete();B.delete();mask.delete();Hm?.delete() }
+}
+function coverFit(f){const vw=ov.clientWidth,vh=ov.clientHeight,s=Math.max(vw/f.w,vh/f.h);return {vw,vh,s,ox:(vw-f.w*s)/2,oy:(vh-f.h*s)/2}}
+function dots(f,col,idx){
+  const {vw,vh,s,ox,oy}=coverFit(f); if(ov.width!==vw||ov.height!==vh){ov.width=vw;ov.height=vh} else octx.clearRect(0,0,vw,vh);
+  if(!idx||!idx.length&&idx!==null) return; octx.fillStyle=col;
+  for(const i of idx){octx.beginPath();octx.arc(ox+f.pts[2*i]*s,oy+f.pts[2*i+1]*s,3,0,7);octx.fill()}
+}
+const allIdx=f=>[...Array(f.n).keys()];
+function inv3(m){const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C; if(Math.abs(det)<1e-12) return null;
+  const r=[A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]; return r[8]?r.map(v=>v/r[8]):null}
+
+// ---------- AR overlay pinned to the artwork ----------
+let arFor=null, arSeen=0;
+function ovRect(id,an){const o=S(id).ov||{}, s=num(o.s,.8), x=num(o.x,0), y=num(o.y,0), aw=an.w||W, ah=an.h||270, w=aw*s, h=ah*s; return {l:(aw-w)/2+x*aw,t:(ah-h)/2+y*ah,w,h,op:num(o.op,.9),aw,ah}}
+function arContent(id,an){
+  const m=M(id,'ov'), el=$('arov');
+  if(arFor===id) return !!m; arFor=id; el.innerHTML=''; if(!m) return false;
+  const r=ovRect(id,an); const node=document.createElement(m.type==='video'?'video':'img'); node.src=m.url;
+  if(m.type==='video'){node.muted=true;node.loop=true;node.playsInline=true;node.setAttribute('playsinline','');node.autoplay=true;node.play().catch(()=>{})}
+  Object.assign(node.style,{left:r.l+'px',top:r.t+'px',width:r.w+'px',height:r.h+'px',opacity:r.op});
+  el.style.width=r.aw+'px'; el.style.height=r.ah+'px'; el.appendChild(node); return true;
+}
+function arPlace(f,id,h){
+  const el=$('arov'), an=anchorOf(id);
+  if(!h||!an||!prefs.ar||!arContent(id,an)){ if(performance.now()-arSeen>1200) el.hidden=true; return false }
+  const Hi=inv3(h); if(!Hi) return false; const {s,ox,oy}=coverFit(f);
+  // sanity check: overlay corners must stay convex and of sensible size, else skip this frame
+  const r=ovRect(id,an), P=[[r.l,r.t],[r.l+r.w,r.t],[r.l+r.w,r.t+r.h],[r.l,r.t+r.h]].map(([x,y])=>{const w=Hi[6]*x+Hi[7]*y+Hi[8];return w<=0?null:[(Hi[0]*x+Hi[1]*y+Hi[2])/w,(Hi[3]*x+Hi[4]*y+Hi[5])/w]});
+  if(P.includes(null)) return false;
+  let area=0,sg=0; for(let i=0;i<4;i++){const [x1,y1]=P[i],[x2,y2]=P[(i+1)%4],[x3,y3]=P[(i+2)%4]; area+=x1*y2-x2*y1; const cr=(x2-x1)*(y3-y2)-(y2-y1)*(x3-x2); if(sg===0) sg=Math.sign(cr); else if(Math.sign(cr)!==sg) return false}
+  const ratio=Math.abs(area/2)/(r.w*r.h); if(ratio<.15||ratio>6) return false;
+  const Mx=[s*Hi[0]+ox*Hi[6],s*Hi[1]+ox*Hi[7],s*Hi[2]+ox*Hi[8], s*Hi[3]+oy*Hi[6],s*Hi[4]+oy*Hi[7],s*Hi[5]+oy*Hi[8], Hi[6],Hi[7],Hi[8]];
+  el.style.transform=`matrix3d(${Mx[0]},${Mx[3]},0,${Mx[6]},${Mx[1]},${Mx[4]},0,${Mx[7]},0,0,1,0,${Mx[2]},${Mx[5]},0,${Mx[8]})`;
+  el.hidden=false; arSeen=performance.now(); return true;
+}
+function arHide(){ $('arov').hidden=true; arFor=null; $('arov').innerHTML='' }
+
+// ---------- main loop ----------
+let scanId=null, testId=null, lastKf=0;
+async function loop(){ for(;;){
+  const t=performance.now();
+  if(!document.hidden&&stream&&!camOff){ try{ if(mode==='set') setTick(); else visTick() }catch(e){console.error(e)} }
+  const slow=mode==='vis'&&(speaking||!$('sheet').hidden||document.hidden);
+  await sleep(Math.max(30,(slow?SLOW:TICK)-(performance.now()-t))) } }
+
+// ---------- visitor ----------
+let sm={}, seen={}, offset=null, lost=false, lostPos=0, lostBest={}, lostWin=null, lastSeen=performance.now(), speaking=false, target=null, rot=0, kfScore=new Map(), pending=null;
+function visTick(){
+  const A=active(); if(!A.length) return;
+  const scanned=new Set(kfs.map(k=>k.sid));
+  if(!scanned.size){banner('이 투어에는 아직 작품 인식 데이터가 없어요','이전 / 다음 버튼으로 진행해 주세요.');$('floor').hidden=true;return}
+  const f=features($('vid')); if(!f) return;
+  try{
+    const cur=idx();
+    if(lost||cur<0){ lostTick(f,A,scanned,cur); return }
+    const near=[cur-1,cur,cur+1,cur+2].filter(i=>i>=0&&i<A.length).map(i=>A[i].id).filter(id=>scanned.has(id));
+    const pool=kfs.filter(k=>near.includes(k.sid)&&!k.anchor), now=performance.now();
+    const batch=pool.length<=PER_TICK?pool:Array.from({length:PER_TICK},(_,i)=>pool[(rot+i)%pool.length]); rot=(rot+PER_TICK)%Math.max(1,pool.length);
+    let top={inl:0,k:null,dx:0,idx:[]};
+    for(const k of batch){const r=match(f,k); kfScore.set(k,{inl:r.inl,t:now}); if(r.inl>top.inl) top={...r,k}; if(r.inl>=40) break}
+    const best={}; for(const k of pool){const s=kfScore.get(k); if(s&&now-s.t<1500&&s.inl>(best[k.sid]||0)) best[k.sid]=s.inl}
+    for(const id of near) sm[id]=0.6*(sm[id]||0)+0.4*(best[id]||0);
+    const ranked=near.map(id=>[id,sm[id]]).sort((x,y)=>y[1]-x[1]);
+    const [bid,bs]=ranked[0]||[null,0], ss=ranked[1]?ranked[1][1]:0;
+    if(bid&&bs>=15&&bs>1.4*ss){seen={[bid]:(seen[bid]||0)+1}; if(bid===curId) lastSeen=now} else seen={};
+    const p=bid?A.findIndex(s=>s.id===bid):-1, need=Math.abs(p-cur)>1?4:2;
+    if(bid&&bid!==curId&&seen[bid]>=need){
+      if(speaking){ if(pending!==bid){pending=bid; note(`<b>${esc(S(bid).title)}</b>이(가) 보여요.<div class="row"><button class="pri" id="goPend">이 작품으로 이동</button></div>`); $('goPend').onclick=()=>{go(A.findIndex(s=>s.id===pending),true)}} }
+      else { go(p,true); return }
+    }
+    if(top.k&&top.inl>=20&&top.k.hd!=null&&heading!=null){const o=diff(norm(top.k.hd+top.dx),heading); offset=offset==null?o:offset+0.3*diff(o,offset)}
+    let arOn=false; const an=anchorOf(curId);
+    if(an&&prefs.ar&&M(curId,'ov')){const r=match(f,an); arOn=arPlace(f,curId,r.inl>=16?r.h:null)||!$('arov').hidden}
+    dots(f,'#1aa06b',top.inl>=15&&!arOn?top.idx:[]);
+    guide(arOn);
+  } finally { f.desc.delete() }
+}
+function lostTick(f,A,scanned,cur){
+  const ids=A.map(s=>s.id).filter(id=>scanned.has(id)); const ks=kfs.filter(k=>ids.includes(k.sid)&&!k.anchor);
+  const pool=ks.slice(lostPos,lostPos+LOST_CHUNK); lostPos+=LOST_CHUNK; const done=lostPos>=ks.length; if(done) lostPos=0;
+  let top={inl:0,idx:[]}; for(const k of pool){const r=match(f,k); if(r.inl>(lostBest[k.sid]||0)) lostBest[k.sid]=r.inl; if(r.inl>top.inl) top=r}
+  dots(f,'#1aa06b',top.inl>=15?top.idx:[]);
+  const rk=Object.entries(lostBest).sort((a,b)=>b[1]-a[1]), [bid,bs]=rk[0]||[null,0], ss=rk[1]?rk[1][1]:0;
+  const strong=bid&&bs>=30&&bs>1.6*ss, ok=done&&bid&&bs>=18&&bs>1.4*ss;
+  if(strong||(ok&&lostWin===bid)){ lost=false; lostBest={}; lostPos=0; lostWin=null; go(A.findIndex(s=>s.id===bid),true); return }
+  if(done){ lostWin=ok?bid:null; lostBest={} }
+  banner(cur<0?'첫 작품을 찾는 중…':'현재 위치를 다시 찾는 중…',`작품 전체가 화면에 들어오게 천천히 비춰 주세요 · ${Math.round(100*(done?1:lostPos/Math.max(1,ks.length)))}%`); $('floor').hidden=true; arHide();
+}
+function pointTo(dir){ const fl=$('floor'); if(dir==null||heading==null){fl.hidden=true;return null}
+  const turn=diff(dir,norm(heading+(offset||0))); fl.hidden=false; $('arrow').style.transform=`rotateX(${Math.max(0,Math.min(72,pitch*0.8))}deg) rotateZ(${turn}deg)`;
+  return Math.abs(turn)<20?'앞으로 직진':turn>0?(turn>120?'뒤로 돌아 오른쪽':'오른쪽으로'):(turn<-120?'뒤로 돌아 왼쪽':'왼쪽으로') }
+function guide(arOn=false){
+  const A=active(), cur=idx(), s=A[cur]; if(!s){$('floor').hidden=true;return}
+  const weak=compassAcc!=null&&compassAcc>25?'나침반 보정 필요(8자로 흔들기)':'';
+  if(target){
+    const atNear=target.near===s.id; let w=null; if(atNear) w=pointTo(target.dir); else $('floor').hidden=true;
+    banner(`${typeName(target.type)}: ${target.name}`,[w,target.note,atNear?'':`‘${S(target.near).title}’ 근처`].filter(Boolean).join(' · ')); return }
+  const nxt=A[cur+1];
+  if(!nxt){$('floor').hidden=true; banner(`마지막 작품: ${s.title}`,'투어가 끝났어요. 함께해 주셔서 감사합니다!'); return}
+  if(arOn&&!s.waypoint){$('floor').hidden=true; banner(s.title,'작품 위 그래픽을 보며 설명을 들어 보세요'); return}
+  const w=pointTo(s.dir), stale=performance.now()-lastSeen>25000;
+  banner(`다음: ${nxt.title}`,[w,s.hint||(w?'':'경로를 따라 이동하세요'),heading==null?'나침반 꺼짐':weak,stale?'헷갈리면 도움 ▸ 다시 찾기':''].filter(Boolean).join(' · '));
+}
+function go(p,auto){
+  const A=active(); if(p<0||p>=A.length) return;
+  curId=A[p].id; LS.set('cur-'+slot,curId);
+  sm={}; seen={}; kfScore=new Map(); lost=false; lostPos=0; lostBest={}; lostWin=null; pending=null; lastSeen=performance.now();
+  stopSpeak(); arHide(); target=null; $('navBox').hidden=true;
+  if(auto){ chime(); try{navigator.vibrate?.(60)}catch(e){} toast(`✓ 찾았어요 · ${A[p].title}`); say(`도착: ${A[p].title}`) } else say(A[p].title);
+  renderVis(); if(stream&&mode==='vis') guide();
+  if(auto&&prefs.auto&&!A[p].waypoint) setTimeout(()=>playStop(),500);
+}
+function renderVis(){
+  const A=active(), cur=idx(), s=A[cur], n=A.length, real=A.filter(x=>!x.waypoint), rn=s?real.findIndex(x=>x.id===s.id):-1, posReal=s?(s.waypoint?A.slice(0,cur).filter(x=>!x.waypoint).length:rn+1):0;
+  $('prog').firstElementChild.style.width=(s?100*(cur+1)/n:0)+'%'; $('prog').setAttribute('aria-valuemax',n); $('prog').setAttribute('aria-valuenow',s?cur+1:0);
+  $('hudL').textContent=s?`${posReal} / ${real.length}`:'';
+  $('prev').disabled=cur<=0; $('next').disabled=cur>=n-1;
+  if(!s){$('card').innerHTML=`<span class="step">작품 ${real.length}점 · 약 ${Math.round(real.length*MIN_PER_STOP/60*2)/2}시간</span><h2><span>투어를 시작해요</span></h2><p class="sum">${camOff?'아래 <b>다음 ▶</b>을 눌러 첫 장소부터 시작하세요.':`위의 <b>카메라 켜고 시작하기</b>를 누른 뒤 첫 장소(${esc(A[0]?.title)})를 비춰 주세요. 인식이 어려우면 <b>다음 ▶</b>으로 진행할 수 있어요.`}</p><p class="help">오른쪽 위 <b>도움</b>: 길 찾기, 화장실 · <b>메뉴</b>: 글자 크기, 작품 목록</p>`;return}
+  const L=all(), i0=L.findIndex(x=>x.id===s.id), i1=A[cur+1]?L.findIndex(x=>x.id===A[cur+1].id):i0+1, skipped=L.slice(i0+1,i1).filter(x=>x.skip&&!x.waypoint);
+  const nxt=A[cur+1];
+  const way=nxt?`<div class="way"><b>다음 작품 가는 길</b> · ${esc(nxt.title)}${s.hint?'<br>'+esc(s.hint):''}${s.dir!=null?` <span class="en">(${card(s.dir)} 방향)</span>`:''}</div>`:'';
+  if(s.waypoint){$('card').innerHTML=`<span class="step">이동 중</span><h2><span>${esc(s.title||'경유지')}</span></h2>${s.summary?`<p class="sum">${esc(s.summary)}</p>`:''}${way}`;return}
+  const q=question(s), om=M(s.id,'ov'), am=M(s.id,'au'), left=real.length-posReal, fav=favs.includes(s.id), last=!nxt;
+  $('card').innerHTML=`<span class="step">${posReal} / ${real.length}</span>${left?` <span class="meta">남은 시간 약 ${left*MIN_PER_STOP}분</span>`:''}
+  <h2><span>${esc(s.title)}</span><button class="fav" id="fav" aria-pressed="${fav}" aria-label="내 컬렉션에 저장"><span aria-hidden="true">${fav?'♥':'♡'}</span></button></h2>
+  <p class="en" lang="en">${esc(s.en||'')}</p>${s.meta?`<p class="meta">${esc(s.meta)}</p>`:''}
+  ${stageHtml(s,om)}
+  ${skipped.length?`<div class="alert">오늘은 볼 수 없는 작품: ${skipped.map(x=>esc(x.title)).join(', ')}. 지나쳐서 다음 작품으로 가세요.</div>`:''}
+  <div class="ctl"><button id="say" class="pri big">${am?'▶ 오디오 가이드 듣기':'▶ 설명 듣기'}</button><button id="cc" class="cc" aria-pressed="${prefs.cc}" aria-label="자막 ${prefs.cc?'끄기':'켜기'}">자막</button></div>
+  <p class="help" id="playInfo" aria-live="off"></p>
+  ${om&&anchorOf(s.id)?`<div class="row"><button id="arT" class="sm" aria-pressed="${prefs.ar}">작품 위 그래픽 ${prefs.ar?'켜짐':'꺼짐'}</button></div>`:''}
+  ${prefs.cc?`<p class="sum">${esc(s.summary||'')}</p>${q?`<div class="q"><b>생각해 보기</b> · ${esc(q)}</div>`:''}
+  <details><summary>원고 전체 보기</summary><div class="notes">${esc(s.transcript||s.notes||'')}</div><button class="sm" id="readAll">원고 전체 읽어 주기</button></details>`:''}
+  ${way}
+  ${last?`<div class="row"><button class="pri" id="finish">투어 마치기 · 내 컬렉션 보기</button></div>`:''}`;
+  $('fav').onclick=()=>{favs=fav?favs.filter(x=>x!==s.id):[...favs,s.id];LS.set('favs',favs);renderVis();say(fav?'컬렉션에서 뺐어요':'컬렉션에 담았어요')};
+  $('say').onclick=()=>speaking?stopSpeak():playStop();
+  if($('readAll')) $('readAll').onclick=()=>{stopSpeak();speak(`${s.title}. ${s.transcript||s.notes||''}`)};
+  $('cc').onclick=()=>{prefs.cc=!prefs.cc;LS.set('prefs',prefs);const keep=speaking;renderVis();if(keep)$('say').textContent='■ 멈추기';say(prefs.cc?'자막 켜짐':'자막 꺼짐');showCap(capNow)};
+  if($('arT')) $('arT').onclick=()=>{prefs.ar=!prefs.ar;LS.set('prefs',prefs);if(!prefs.ar)arHide();renderVis()};
+  const st=$('art'); if(st){st.onclick=()=>{st.classList.toggle('big');st.setAttribute('aria-expanded',st.classList.contains('big'))}; st.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();st.click()}}; if(speaking) stageVideo(true)}
+  loadSubs(s.id);
+  if(last) $('finish').onclick=finish;
+  renderBtn();
+}
+function stageHtml(s,om){
+  if(!om&&!demoOK()&&!isGuide) return '';
+  const alt=esc(om?.alt||s.title+' 설명 그래픽');
+  const inner=!om?`<div class="ph"><i aria-hidden="true">🎨</i><b>${esc(s.title)}</b><small>애니메이션 · 그래픽 자리</small></div>`
+    :om.type==='video'?`<video id="stV" src="${esc(om.url)}" muted loop playsinline preload="metadata" aria-label="${alt}"></video>`:`<img src="${esc(om.url)}" alt="${alt}">`;
+  return `<div class="art" id="art" role="button" tabindex="0" aria-label="그래픽 크게 보기" aria-expanded="false">${inner}<div class="cap" id="cap" aria-live="polite" hidden></div></div>`;
+}
+function stageVideo(on){const v=$('stV'); if(!v) return; if(on){try{v.currentTime=player.currentTime%(v.duration||1e9)||0}catch(e){} v.play().catch(()=>{})} else v.pause()}
+// ---- subtitles (WebVTT or SRT), shown only when the visitor turns 자막 on ----
+let subs=[], subsFor=null, capNow='';
+function parseSubs(t){const out=[]; for(const b of t.replace(/\r/g,'').split(/\n\s*\n/)){const L=b.split('\n'), i=L.findIndex(l=>l.includes('-->')); if(i<0) continue;
+  const [a,c]=L[i].split('-->').map(x=>x.trim().split(/\s/)[0]), sec=x=>{const p=x.replace(',','.').split(':').map(Number); return p.reduce((n,v)=>n*60+v,0)};
+  out.push({a:sec(a),b:sec(c),t:L.slice(i+1).join('\n').replace(/<[^>]+>/g,'').trim()})} return out}
+async function loadSubs(id){if(subsFor===id) return; subsFor=id; subs=[]; const m=M(id,'sub'); if(!m) return; try{const t=await (await fetch(m.url)).text(); if(subsFor===id) subs=parseSubs(t)}catch(e){}}
+function showCap(t){capNow=t||''; const c=$('cap'); if(!c) return; c.textContent=capNow; c.hidden=!(prefs.cc&&capNow)}
+function finish(){const L=favs.map(S); sheet('투어를 마쳤어요',`<p>함께해 주셔서 감사합니다. 오늘 담은 작품 ${L.length}점이에요.</p>${L.map(s=>`<div class="fac"><b>${esc(s.title)}</b><small lang="en">${esc(s.en||'')}</small></div>`).join('')}${L.length?'<div class="row"><button class="pri" id="cpF">목록 복사</button></div>':''}`,el=>{const b=el.querySelector('#cpF'); if(b) b.onclick=()=>navigator.clipboard?.writeText(L.map(s=>`${s.title} (${s.en})`).join('\n')).then(()=>b.textContent='복사했어요').catch(()=>{})})}
+function playStop(){
+  const s=active()[idx()]; if(!s) return; const am=M(s.id,'au');
+  if(am){stopSpeak(); player.src=am.url; player.playbackRate=prefs.rate; player.onended=()=>{speaking=false;renderBtn();stageVideo(false);showCap('')};
+    if(!subs.length&&s.transcript) showCap(s.transcript.slice(0,160));
+    player.ontimeupdate=()=>{const ct=player.currentTime, cue=subs.find(c=>ct>=c.a&&ct<c.b); if(subs.length) showCap(cue?cue.t:''); const p=$('playInfo'); if(p&&player.duration) p.textContent=`${Math.floor(player.currentTime/60)}:${String(Math.floor(player.currentTime%60)).padStart(2,'0')} / ${Math.floor(player.duration/60)}:${String(Math.floor(player.duration%60)).padStart(2,'0')}`};
+    player.play().then(()=>{speaking=true;renderBtn();stageVideo(true)}).catch(()=>{}); return}
+  stageVideo(true);
+  speak(`${s.title}. ${s.summary||''}`);
+}
+let spTok=0;
+function speak(t){
+  if(!('speechSynthesis' in window)) return; stopSpeak(); const tok=++spTok;
+  const parts=(t.replace(/[;/=]/g,', ').match(/[^.?!\n]+[.?!]?/g)||[t]).map(p=>p.trim()).filter(Boolean); if(!parts.length) return;
+  speaking=true; renderBtn(); const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));
+  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p); u.lang='ko-KR'; u.rate=prefs.rate; if(v)u.voice=v;
+    u.onstart=()=>{const el=$('playInfo'); if(tok!==spTok) return; if(el) el.textContent=`읽는 중 ${i+1} / ${parts.length}`; showCap(p)};
+    if(i===parts.length-1) u.onend=()=>{if(tok===spTok){speaking=false;renderBtn();stageVideo(false);showCap('')}}; speechSynthesis.speak(u)});
+}
+function stopSpeak(){spTok++; try{speechSynthesis.cancel()}catch(e){} try{player.pause()}catch(e){} speaking=false; renderBtn(); stageVideo(false); showCap('')}
+function renderBtn(){const b=$('say'); if(!b) return; const s=active()[idx()], am=s&&M(s.id,'au'); b.textContent=speaking?'■ 멈추기':am?'▶ 오디오 가이드 듣기':'▶ 설명 듣기'; if(!speaking&&$('playInfo')) $('playInfo').textContent=''}
+function note(t){$('navBox').innerHTML=t;$('navBox').hidden=false}
+$('prev').onclick=()=>go(idx()-1);
+$('next').onclick=()=>go(idx()<0?0:idx()+1);
+function startLost(){target=null; lost=true; lostPos=0; lostBest={}; lostWin=null; $('floor').hidden=true; arHide(); $('navBox').hidden=true; if(!stream) banner('먼저 카메라를 켜 주세요'); say('현재 위치를 다시 찾는 중')}
+
+// ---------- help sheet & facilities ----------
+const TYPES=[['toilet','화장실'],['cloak','물품보관소'],['cafe','카페 · 식당'],['info','안내데스크'],['exit','출구'],['lift','엘리베이터'],['aid','응급 · 의무실'],['shop','기념품점'],['seat','쉬는 곳']];
+const typeName=t=>(TYPES.find(x=>x[0]===t)||[0,t])[1];
+const GENERAL=[ // general info only, to be checked on site; guide-added entries with arrows come first
+ {type:'toilet',name:'유리 피라미드 아래 나폴레옹 홀',near:'pyramid',note:'입장 후 지하 홀. 현장 표지판을 확인하세요.'},
+ {type:'cloak',name:'나폴레옹 홀 물품보관소',near:'pyramid',note:'피라미드 아래 홀'},
+ {type:'info',name:'나폴레옹 홀 안내데스크',near:'pyramid',note:'지도와 시설 안내를 받을 수 있어요'},
+ {type:'cafe',name:'나폴레옹 홀 주변 카페 · 식당',near:'pyramid',note:'현장 표지판을 확인하세요'}];
+function facilitiesOf(type){
+  const L=all(), pos=id=>L.findIndex(s=>s.id===id), here=curId?pos(curId):0;
+  return [...facs.filter(f=>f.type===type).map(f=>({...f,guide:true})),...GENERAL.filter(f=>f.type===type).map(f=>({...f,guide:false}))]
+    .map(f=>({...f,ahead:pos(f.near)-here})).sort((a,b)=>(b.guide-a.guide)||(Math.abs(a.ahead)-Math.abs(b.ahead)));
+}
+function facSheet(type='toilet'){
+  const list=facilitiesOf(type);
+  sheet('화장실 · 편의시설',`<div class="tabs" role="group" aria-label="시설 종류">${TYPES.map(([t,n])=>`<button class="sm" aria-pressed="${t===type}" data-t="${t}">${n}</button>`).join('')}</div>
+  ${list.length?list.map((f,i)=>`<div class="fac"><b>${i===0?'<span class="flag ok">가장 가까움</span> ':''}${esc(f.name)}</b><small>‘${esc(S(f.near).title)}’ 근처 · ${f.ahead===0?'바로 이 근처':f.ahead>0?`경로상 ${f.ahead}곳 앞`:`경로상 ${-f.ahead}곳 뒤`}${f.guide?'':' · 일반 안내'}</small>${f.note?`<div>${esc(f.note)}</div>`:''}<div class="row"><button class="sm pri" data-go="${i}">길 안내</button></div></div>`).join(''):'<p class="help">아직 등록된 곳이 없어요. 가까운 안내 표지판이나 직원에게 물어보세요.</p>'}`,
+  el=>{el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>facSheet(b.dataset.t));
+    el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const f=list[+b.dataset.go]; target=f; closeSheet(); stopSpeak();
+      note(`<b>${esc(typeName(f.type))} 길 안내 중</b> · ${esc(f.name)}${f.note?' · '+esc(f.note):''}<div class="row"><button class="pri" id="endNav">투어로 돌아가기 · ${esc(S(curId)?.title||'')}</button></div>`);
+      $('endNav').onclick=()=>{target=null;$('navBox').hidden=true;if(stream)guide()}; if(stream) guide(); say(`${f.name} 길 안내`); scrollTo({top:0,behavior:reduce?'auto':'smooth'})})});
+}
+$('helpBtn').onclick=()=>{ if(mode!=='vis') $('modeBtn').click();
+  const s=active()[idx()];
+  sheet('도움',`<div class="row"><button class="pri" data-h="lost">현재 위치 다시 찾기</button></div>
+  <div class="row"><button data-h="fac">화장실 · 편의시설</button></div>
+  ${s&&active()[idx()+1]?`<div class="row"><button data-h="blocked">길이 막혔어요</button></div>`:''}
+  <div class="row"><button data-h="cam">${camOff?'카메라 다시 켜기':'카메라 끄기 (배터리 절약 · 오디오만)'}</button></div>
+  <p class="help">찾기 어려우면 가까운 직원에게 ‘Toilettes?’ 또는 지도 앱의 루브르 실내 지도를 이용하세요.</p>`,el=>{
+    el.querySelector('[data-h=lost]').onclick=()=>{closeSheet();startLost()};
+    el.querySelector('[data-h=fac]').onclick=()=>facSheet();
+    const bl=el.querySelector('[data-h=blocked]'); if(bl) bl.onclick=()=>{closeSheet(); note(s.blocked?`<b>우회 경로</b> · ${esc(s.blocked)}`:'이 구간의 우회 경로 안내가 없어요. 안내 표지판을 따라 다음 작품으로 가신 뒤 도움 ▸ 다시 찾기를 눌러 주세요.')};
+    el.querySelector('[data-h=cam]').onclick=async()=>{closeSheet(); if(camOff){unlockAudio(); if(await startCamera()){ $('startCam').hidden=true; if(!loopOn){loopOn=true;loop()} }} else {stopCamera(); $('stage').hidden=true; say('카메라를 껐어요. 이전, 다음 버튼으로 이동하세요.')} renderVis()};
+  });
+};
+let loopOn=false; const _loop=loop; loop=async()=>{loopOn=true;return _loop()};
+
+// ---------- sheet (dialog) & menu ----------
+let lastFocus=null;
+function sheet(title,html,bind){
+  if($('sheet').hidden) lastFocus=document.activeElement;
+  $('sheetIn').innerHTML=`<h2><span id="shT">${esc(title)}</span><button class="sm" id="shX">닫기</button></h2>${html}`;
+  $('sheet').hidden=false; for(const el of document.querySelectorAll('header,#stage,main,#prog')) el.inert=true;
+  $('shX').onclick=closeSheet; bind&&bind($('sheetIn')); $('shX').focus();
+}
+function closeSheet(){ if($('sheet').hidden) return; $('sheet').hidden=true; for(const el of document.querySelectorAll('header,#stage,main,#prog')) el.inert=false; try{lastFocus?.focus()}catch(e){} }
+$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function menu(){
+  const sizes=[[15,'작게'],[17,'보통'],[20,'크게'],[23,'아주 크게']], rates=[[.85,'천천히'],[1,'보통'],[1.2,'빠르게']];
+  sheet('메뉴',`<div class="row"><button data-m="list">전체 작품 목록</button><button data-m="favs">내 컬렉션 (${favs.length})</button></div>
+  <h3>글자 크기</h3><div class="row" role="group" aria-label="글자 크기">${sizes.map(([v,l])=>`<button class="sm" aria-pressed="${prefs.fs===v}" data-fs="${v}">${l}</button>`).join('')}</div>
+  <h3>읽어 주는 속도</h3><div class="row" role="group" aria-label="읽는 속도">${rates.map(([v,l])=>`<button class="sm" aria-pressed="${prefs.rate===v}" data-rate="${v}">${l}</button>`).join('')}</div>
+  <h3>도착하면 설명 자동 재생</h3><div class="row" role="group" aria-label="자동 재생">${[[1,'켜기'],[0,'끄기']].map(([v,l])=>`<button class="sm" aria-pressed="${prefs.auto===!!v}" data-auto="${v}">${l}</button>`).join('')}</div>
+  <h3>자막</h3><div class="row" role="group" aria-label="자막">${[[1,'켜기'],[0,'끄기']].map(([v,l])=>`<button class="sm" aria-pressed="${prefs.cc===!!v}" data-cc="${v}">${l}</button>`).join('')}</div>
+  <h3>작품 위 그래픽 (AR)</h3><div class="row" role="group" aria-label="작품 위 그래픽">${[[1,'켜기'],[0,'끄기']].map(([v,l])=>`<button class="sm" aria-pressed="${prefs.ar===!!v}" data-ar="${v}">${l}</button>`).join('')}</div>
+  <p class="help">소리를 못 들을 때는 <b>자막</b>을 켜면 글로 볼 수 있어요. 관람 매너: 플래시 없이, 이어폰으로 들어 주세요.</p>`,el=>{
+    el.querySelector('[data-m=list]').onclick=()=>{const A=active(), c=idx(); sheet('전체 작품 목록',`<ol class="list">${A.map((s,i)=>`<li class="${s.waypoint?'wp':''}"><button class="hd" data-j="${i}" ${i===c?'aria-current="step"':''}><span class="n">${i+1}</span><b>${esc(s.title)}</b>${i===c?'<span class="flag ok">지금</span>':''}${favs.includes(s.id)?'<span class="flag">♥<span class="sr">저장됨</span></span>':''}</button></li>`).join('')}</ol>`,e2=>e2.querySelectorAll('[data-j]').forEach(d=>d.onclick=()=>{closeSheet();go(+d.dataset.j)}))};
+    el.querySelector('[data-m=favs]').onclick=finish;
+    el.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{prefs.fs=+b.dataset.fs;LS.set('prefs',prefs);setFs();menu()});
+    el.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{prefs.rate=+b.dataset.rate;LS.set('prefs',prefs);menu()});
+    el.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{prefs.auto=b.dataset.auto==='1';LS.set('prefs',prefs);menu()});
+    el.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{prefs.cc=b.dataset.cc==='1';LS.set('prefs',prefs);renderVis();menu()});
+    el.querySelectorAll('[data-ar]').forEach(b=>b.onclick=()=>{prefs.ar=b.dataset.ar==='1';LS.set('prefs',prefs);if(!prefs.ar)arHide();renderVis();menu()});
+  });
+}
+$('menuBtn').onclick=()=>{ if(mode!=='vis') $('modeBtn').click(); menu() };
+
+// ---------- guide setup ----------
+let openId=null;
+function setTick(){
+  const f=features($('vid'),!!scanId); if(!f) return;
+  try{
+    if(scanId){
+      const have=kfCount(scanId), now=performance.now(); let msg;
+      if(f.n<60) msg='너무 단조로워요. 작품과 주변 디테일이 보이게 비춰 주세요.';
+      else if(f.sharp!=null&&f.sharp<25) msg='흔들렸어요. 조금 더 천천히 움직여 주세요.';
+      else if(have<MAXKF&&now-lastKf>=KF_MS){
+        const prev=kfs.filter(k=>k.sid===scanId&&!k.anchor).slice(-3); let dup=false;
+        for(const k of prev){const r=match(f,k); if(r.inl>0.45*Math.min(f.n,k.desc.rows)){dup=true;break}}
+        if(dup) msg='비슷한 장면이에요. 각도나 거리를 바꿔 주세요.';
+        else {kfs.push({sid:scanId,desc:f.desc.clone(),pts:f.pts,hd:heading,w:f.w,h:f.h}); lastKf=now; updRow(scanId)}
+      }
+      dots(f,'#ff7a1a',allIdx(f));
+      banner(`스캔 중: ${S(scanId).title}`, msg||`${kfCount(scanId)} / ${MAXKF} 장면 · 방문객 거리, 가까이, 좌우 20°로 천천히`);
+      if(kfCount(scanId)>=MAXKF) stopScan(); return;
+    }
+    if(testId){ // recognition test against this stop and its neighbours
+      const L=all().filter(s=>!s.skip), i=L.findIndex(s=>s.id===testId), ids=[L[i-1]?.id,testId,L[i+1]?.id].filter(Boolean), sc={};
+      for(const k of kfs) if(ids.includes(k.sid)&&!k.anchor){const r=match(f,k); if(r.inl>(sc[k.sid]||0)) sc[k.sid]=r.inl}
+      const me=sc[testId]||0, other=Math.max(0,...ids.filter(x=>x!==testId).map(x=>sc[x]||0));
+      testHist.push(me>=20&&me>1.4*other?2:me>=15&&me>other?1:0); if(testHist.length>8) testHist.shift();
+      const g=testHist.reduce((a,b)=>a+b,0)/testHist.length;
+      banner(g>1.4?'Good: recognised reliably':g>.7?'Weak: rescan from where visitors stand':'Not recognised / confused with a neighbour',`this stop ${me} · neighbours ${other}`); dots(f,'#1aa06b',[]); return;
+    }
+    const an=openId&&anchorOf(openId);
+    if(an&&M(openId,'ov')){const r=match(f,an); const ok=arPlace(f,openId,r.inl>=16?r.h:null); banner(ok?'AR preview: line it up with the sliders':'Looking for the AR anchor…','Stand in front of the artwork')}
+    else banner(openId?`Selected: ${S(openId).title}`:'Pick a stop in the list below', heading==null?'Compass off':`Facing ${Math.round(heading)}° ${card(heading)}${compassAcc>25?' · calibrate compass (figure 8)':''}`);
+    dots(f,'#ff7a1a',[]);
+  } finally { f.desc.delete() }
+}
+let testHist=[];
+function stopScan(){ if(!scanId) return; const id=scanId; scanId=null; saveKf(id); ready(); banner('Scan saved','Step back and tap Test, then face the next stop and tap Set direction.');
+  const n=new Set(kfs.map(k=>k.sid)).size; if(n&&n%10===0) setTimeout(()=>toast(`${n} stops scanned · back up now (Share file)`),2700);
+  openRow(id) }
+function renderSet(){
+  const L=all(), done=L.filter(s=>kfCount(s.id)>0).length, dirs=L.filter(s=>s.dir!=null).length, sk=L.filter(s=>s.skip).length;
+  $('setSum').innerHTML=`<b>${done} / ${L.length} scanned · ${dirs} directions set${sk?` · ${sk} skipped`:''}</b>`;
+  $('slist').innerHTML=L.map((s,i)=>`<li id="r-${esc(s.id)}" class="${s.skip?'skip':''} ${s.waypoint?'wp':''} ${openId===s.id?'open':''}"><button class="hd" data-open="${esc(s.id)}" aria-expanded="${openId===s.id}"><span class="n">${i+1}</span><b>${esc(s.title)}</b><span>${flags(s)}</span></button>${openId===s.id?editor(s):''}</li>`).join('');
+  renderFacEd();
+}
+function flags(s){const n=kfCount(s.id),m=M(s.id,'ov'),a=M(s.id,'au');
+  return (s.waypoint?'<span class="flag">waypoint</span>':'')+(s.skip?'<span class="flag skip">skip</span>':'')+(n?`<span class="flag ok">${n}<span class="sr"> snapshots</span></span>`:'<span class="flag">0<span class="sr"> snapshots</span></span>')+(s.dir!=null?'<span class="flag ok">↗<span class="sr"> direction set</span></span>':'')+(m?`<span class="flag m">${m.src==='demo'?'AR ex':'AR'}</span>`:'')+(a?'<span class="flag m">♪<span class="sr"> audio</span></span>':'')}
+function updRow(id){const li=$('r-'+id); if(li) li.querySelector('.hd>span:last-child').innerHTML=flags(S(id))}
+function editor(s){
+  const n=kfCount(s.id), om=M(s.id,'ov'), am=M(s.id,'au'), o=s.ov||{}, an=anchorOf(s.id), id=esc(s.id), isX=extras.some(x=>x.id===s.id);
+  const sl=(k,lab,min,max,st,d)=>`<label for="sl-${k}">${lab}: <span id="v-${k}">${esc(num(o[k],d))}</span></label><input id="sl-${k}" type="range" min="${min}" max="${max}" step="${st}" value="${esc(num(o[k],d))}" data-ov="${k}" data-id="${id}">`;
+  return `<div class="ed">
+  <p class="help">${esc(s.en||'')}${s.replaced?' · edited':''}</p>
+  <div class="row"><button class="hot" data-scan="${id}">${scanId===s.id?'Stop scanning':n?`Rescan (has ${n})`:'Scan this stop'}</button><button data-test="${id}" ${n?'':'disabled'}>${testId===s.id?'Stop test':'Test'}</button></div>
+  <div class="row"><button class="pri" data-dir="${id}">Set direction (face next stop)</button></div>
+  <p class="help">${s.dir!=null?`Direction to next stop: ${Math.round(s.dir)}° ${card(s.dir)}`:'Direction to next stop: not set'}</p>
+  <label>Walking hint to next stop (visitors see this; mention floors/stairs)</label><input data-f="hint" data-id="${id}" value="${esc(s.hint||'')}" placeholder="예: 계단을 올라 1층, 오른쪽 전시실로">
+  <label>If the way is blocked (alternate path)</label><input data-f="blocked" data-id="${id}" value="${esc(s.blocked||'')}" placeholder="예: 77번 전시실을 통해 돌아가세요">
+  <div class="row"><button class="sm" data-wp="${id}">+ Add waypoint after this (stairs / turn)</button></div>
+  ${s.waypoint?'':`<h3>Media</h3>
+  <p class="help">Overlay: ${om?(om.src==='demo'?'built-in example':om.src==='pub'?'published file':'your '+om.type):'none'} · Audio: ${am?(am.src==='pub'?'published file':am.src==='demo'?'example':'your recording'):'none (summary is read aloud)'} · Subtitles: ${M(s.id,'sub')?'yes':'none'}</p>
+  <div class="row"><button class="sm" data-up="ov" data-id="${id}">Upload overlay (image / video)</button><button class="sm" data-up="au" data-id="${id}">Upload audio</button><button class="sm" data-up="sub" data-id="${id}">Upload subtitles (.vtt / .srt)</button></div>
+  ${['ov','au','sub'].some(k=>media[s.id+'|'+k]?.src==='local')?`<div class="row">${[['ov','overlay'],['au','audio'],['sub','subtitles']].filter(([k])=>media[s.id+'|'+k]?.src==='local').map(([k,n])=>`<button class="sm" data-rm="${k}" data-id="${id}">Remove ${n}</button>`).join('')}</div>`:''}
+  ${am?`<label>Audio transcript (for visitors who can't hear it)</label><textarea data-f="transcript" data-id="${id}">${esc(s.transcript||'')}</textarea>`:''}
+  ${om?`<p class="help">AR pinning: stand in front of the artwork, frame it, tap <b>Set AR anchor</b>, then line up the overlay with the sliders.</p>
+  <div class="row"><button class="sm pri" data-anchor="${id}">${an?'Reset AR anchor here':'Set AR anchor here'}</button></div>
+  ${an?sl('s','Size',.2,2,.05,.8)+sl('x','Left / right',-.8,.8,.02,0)+sl('y','Up / down',-.8,.8,.02,0)+sl('op','Opacity',.2,1,.05,.9):''}`:''}`}
+  <h3>Today</h3>
+  <div class="row"><button class="sm" data-skip="${id}">${s.skip?'Include again':'Skip today (not on display)'}</button><button class="sm" data-rep="${id}">Replace painting / edit text</button></div>
+  <div data-repbox="${id}" hidden>
+   <label>Title</label><input data-f="title" data-id="${id}" value="${esc(s.title)}">
+   <label>Subtitle (English / artist)</label><input data-f="en" data-id="${id}" value="${esc(s.en||'')}">
+   <label>Year / artist line</label><input data-f="meta" data-id="${id}" value="${esc(s.meta||'')}">
+   <label>Summary (read aloud)</label><textarea data-f="summary" data-id="${id}">${esc(s.summary||'')}</textarea>
+   <label>Guide notes</label><textarea data-f="notes" data-id="${id}" style="min-height:180px">${esc(s.notes||'')}</textarea>
+   <p class="help">Replacing a painting? Change the text, then Rescan. Clearing a field restores the original text.</p>
+  </div>
+  ${n?`<div class="row"><button class="sm" data-clear="${id}">Delete this stop's scan</button></div>`:''}
+  ${isX?`<div class="row"><button class="sm" data-delx="${id}">Delete this ${s.waypoint?'waypoint':'stop'}</button></div>`:''}
+  </div>`;
+}
+function openRow(id){openId=id; testId=null; arHide(); renderSet(); const li=id&&$('r-'+id); if(li) li.scrollIntoView({block:'nearest'})}
+let upFor=null;
+$('slist').onclick=async e=>{
+  const t=e.target.closest('[data-open],[data-scan],[data-test],[data-dir],[data-skip],[data-rep],[data-clear],[data-up],[data-rm],[data-anchor],[data-wp],[data-delx]'); if(!t) return; const d=t.dataset;
+  if(d.open){openRow(openId===d.open?null:d.open);return}
+  if(d.scan){ if(!stream){banner('Tap the camera button first');return}
+    if(scanId===d.scan){stopScan();return} if(scanId) stopScan(); testId=null;
+    for(let i=kfs.length-1;i>=0;i--) if(kfs[i].sid===d.scan&&!kfs[i].anchor){kfs[i].desc.delete();kfs.splice(i,1)}
+    scanId=d.scan; lastKf=0; renderSet(); return }
+  if(d.test){ testId=testId===d.test?null:d.test; testHist=[]; renderSet(); return }
+  if(d.dir){ if(heading==null){banner('Compass not available','Reload, tap the camera button and allow Motion & Orientation.');return}
+    ed(d.dir,{dir:heading}); banner(`Direction saved: ${Math.round(heading)}° ${card(heading)}`,'Walk to the next stop.');
+    const L=all(), i=L.findIndex(x=>x.id===d.dir), nx=L.slice(i+1).find(x=>!x.skip); if(nx) openRow(nx.id); else renderSet(); return }
+  if(d.anchor){ if(!stream){banner('Tap the camera button first');return} const f=features($('vid')); if(!f||f.n<60){f&&f.desc.delete();banner('Too little detail','Frame the whole artwork and try again');return}
+    const old=anchorOf(d.anchor); if(old){old.desc.delete();kfs.splice(kfs.indexOf(old),1)}
+    kfs.push({sid:d.anchor,desc:f.desc,pts:f.pts,hd:heading,anchor:true,w:f.w,h:f.h}); if(!S(d.anchor).ov) ed(d.anchor,{ov:{s:.8,x:0,y:0,op:.9}}); saveKf(d.anchor); arFor=null; renderSet(); return }
+  if(d.wp){ const x={id:'x'+Date.now().toString(36),after:d.wp,title:'경유지: 계단 / 갈림길',waypoint:true,summary:'',notes:''}; extras.push(x); saveMetaSoon(); openRow(x.id); return }
+  if(d.delx){ extras=extras.filter(x=>x.id!==d.delx).map(x=>x.after===d.delx?{...x,after:baseOf(d.delx).after}:x); for(let i=kfs.length-1;i>=0;i--) if(kfs[i].sid===d.delx){kfs[i].desc.delete();kfs.splice(i,1)} saveKf(d.delx); saveMetaSoon(); openRow(null); return }
+  if(d.up){upFor=[d.id,d.up]; $('fileIn').accept=d.up==='au'?'audio/*':d.up==='sub'?'.vtt,.srt,text/vtt':'image/*,video/*'; $('fileIn').click(); return}
+  if(d.rm){await delMedia(d.id,d.rm); arFor=null; renderSet(); renderVis(); return}
+  if(d.skip){ed(d.skip,{skip:!S(d.skip).skip}); renderSet(); renderVis(); return}
+  if(d.rep){const b=document.querySelector(`[data-repbox="${CSS.escape(d.rep)}"]`); b.hidden=!b.hidden; return}
+  if(d.clear){for(let i=kfs.length-1;i>=0;i--) if(kfs[i].sid===d.clear){kfs[i].desc.delete();kfs.splice(i,1)} saveKf(d.clear); renderSet(); ready()}
+};
+$('slist').oninput=e=>{const t=e.target, id=t.dataset.id; if(!id) return;
+  if(t.dataset.ov){const o={s:.8,x:0,y:0,op:.9,...(S(id).ov||{}),[t.dataset.ov]:+t.value}; ed(id,{ov:o}); $('v-'+t.dataset.ov).textContent=t.value; arFor=null; return}
+  const f=t.dataset.f; if(!f) return; const v=t.value;
+  const x=extras.find(x=>x.id===id); if(x&&['title','summary','notes'].includes(f)){x[f]=v; saveMetaSoon(); if(f==='title') updRow(id); return}
+  const patch={[f]:v}; if(['title','en','meta','summary','notes'].includes(f)){ if(!v.trim()) patch[f]=undefined; patch.replaced=true }
+  ed(id,patch); if(f==='title') updRow(id)};
+$('fileIn').onchange=async()=>{const file=$('fileIn').files[0]; $('fileIn').value=''; if(!file||!upFor) return; const [id,k]=upFor;
+  const type=k==='au'?'audio':k==='sub'?'text':file.type.startsWith('video')?'video':'image'; if(k==='sub') subsFor=null; try{await putMedia(id,k,file,type); banner('Media saved on this phone',file.name)}catch(e){banner('Could not save media',e.message)} arFor=null; renderSet(); renderVis()};
+function renderFacEd(){
+  const base=openId?S(openId):null;
+  $('facEd').innerHTML=`${facs.map((f,i)=>`<div class="fac"><b>${esc(typeName(f.type))} · ${esc(f.name)}</b><small>near ‘${esc(S(f.near).title)}’ · ${f.dir!=null?Math.round(f.dir)+'° '+card(f.dir):'no direction'}</small>${f.note?`<div>${esc(f.note)}</div>`:''}<div class="row"><button class="sm" data-fdel="${i}">Delete</button></div></div>`).join('')}
+  ${base?`<label for="fT">Type</label><select id="fT">${TYPES.map(([t,n])=>`<option value="${t}">${n}</option>`).join('')}</select>
+  <label for="fN">Name (visitors see this)</label><input id="fN" placeholder="예: 드농관 1층 화장실">
+  <label for="fO">How to get there</label><input id="fO" placeholder="예: 니케 계단 아래 왼쪽, 약 1분">
+  <div class="row"><button class="sm pri" id="fAdd">Add near ‘${esc(base.title)}’ (face it, then tap)</button></div>`:'<p class="help">Open a stop above to add a facility near it.</p>'}`;
+  $('facEd').querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{facs.splice(+b.dataset.fdel,1);saveMetaSoon();renderFacEd()});
+  const add=$('fAdd'); if(add) add.onclick=()=>{const name=$('fN').value.trim()||typeName($('fT').value);
+    facs.push({id:'f'+Date.now(),type:$('fT').value,name,near:openId,dir:heading,note:$('fO').value.trim()}); saveMetaSoon(); renderFacEd(); banner('Facility added',heading==null?'(no compass: saved without arrow)':'')};
+}
+$('modeBtn').onclick=()=>{
+  if(scanId) stopScan(); testId=null; closeSheet();
+  mode=mode==='vis'?'set':'vis'; $('vis').hidden=mode!=='vis'; $('set').hidden=mode!=='set';
+  $('modeBtn').textContent=mode==='vis'?'Guide setup':'Visitor view';
+  $('floor').hidden=true; arHide(); octx.clearRect(0,0,ov.width,ov.height); banner(''); showSlot();
+  if(mode==='set') renderSet(); else renderVis();
+};
+$('clrScans').onclick=e=>{const b=e.target; if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Tap again to delete all scans';setTimeout(()=>{b.dataset.s='';b.textContent='Delete all scans'},4000);return}
+  const ids=[...new Set(kfs.map(k=>k.sid))]; for(const k of kfs) k.desc.delete(); kfs.length=0; ids.forEach(saveKf); renderSet(); ready(); b.dataset.s=''; b.textContent='Delete all scans'};
+$('clrEdits').onclick=e=>{const b=e.target; if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Tap again (keeps scans, directions, hints)';setTimeout(()=>{b.dataset.s='';b.textContent='Undo all text edits & skips'},4000);return}
+  for(const id in edits){const {dir,hint,blocked,ov,transcript}=edits[id]; edits[id]={dir,hint,blocked,ov,transcript}} saveMetaSoon(); renderSet(); renderVis(); b.dataset.s=''; b.textContent='Undo all text edits & skips'};
+
+// ---------- practice vs real ----------
+function showSlot(){
+  const pr=slot==='practice';
+  $('slotBox').innerHTML=pr?'<b>Home rehearsal mode.</b> Scans and edits here are practice only, kept separate from the real Louvre tour. Use things at home, or photos of the paintings on a laptop/TV screen, as stand-ins. Uploaded media is shared by both modes.':'<b>Louvre mode.</b> These are the real scans for the tour.';
+  $('slotBtn').textContent=pr?'Switch to Louvre (real) mode':'Switch to home rehearsal mode';
+  $('quick').hidden=!pr;
+  $('ttl').textContent=mode==='vis'?(pr&&isGuide?'루브르 투어 · 연습':'루브르 투어'):'Guide setup'+(pr?' · rehearsal':'');
+}
+$('slotBtn').onclick=async()=>{
+  if(scanId) stopScan(); testId=null; clearTimeout(metaT); await saveMeta();
+  slot=slot==='practice'?'real':'practice'; LS.set('slot',slot); curId=LS.get('cur-'+slot,null);
+  for(const k of kfs) k.desc.delete(); kfs.length=0; edits={}; facs=[]; extras=[]; arHide();
+  await loadAll(); if(!kfs.length&&slot==='real') await loadPublished();
+  showSlot(); ready(); renderSet(); renderVis(); banner(slot==='practice'?'Home rehearsal mode':'Louvre mode');
+};
+$('quick').onclick=()=>{ all().forEach((s,i)=>ed(s.id,{skip:i>=5})); curId=null; renderSet(); renderVis(); openRow(all()[0].id);
+  banner('5-stop rehearsal ready','Pick 5 spots at home (or 5 painting photos on a screen) and scan them in order.')};
+
+// ---------- storage (one connection; writes resolve when committed) ----------
+let DBP=null;
+function db(){return DBP||(DBP=new Promise((ok,no)=>{const r=indexedDB.open('louvre-tour',3);r.onupgradeneeded=()=>{const d=r.result;for(const s of ['kv','media','kf'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};r.onsuccess=()=>ok(r.result);r.onerror=()=>{DBP=null;no(r.error)}}))}
+async function tx(store,mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(store,mode),st=t.objectStore(store);let res;const r=fn(st);if(r)r.onsuccess=()=>res=r.result;t.oncomplete=()=>ok(res);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||new Error('aborted'))})}
+const get=(s,k)=>tx(s,'readonly',st=>st.get(k)), put=(s,v,k)=>tx(s,'readwrite',st=>st.put(v,k)), del=(s,k)=>tx(s,'readwrite',st=>st.delete(k)), keys=s=>tx(s,'readonly',st=>st.getAllKeys());
+const metaKey=()=>slot==='real'?'tour':'practice';
+const kfPack=sid=>kfs.filter(k=>k.sid===sid).map(k=>({rows:k.desc.rows,cols:k.desc.cols,d:new Uint8Array(k.desc.data),pts:k.pts,hd:k.hd??null,anchor:!!k.anchor,w:k.w||W,h:k.h||270}));
+function kfUnpack(sid,list){for(const k of list||[]){const m=new cv.Mat(k.rows,k.cols,cv.CV_8U); m.data.set(k.d); kfs.push({sid,desc:m,pts:k.pts instanceof Float32Array?k.pts:new Float32Array(k.pts),hd:k.hd??null,anchor:!!k.anchor,w:k.w||W,h:k.h||270})}}
+const cleanOv=o=>{for(const id in o.edits||{}){const v=o.edits[id].ov; if(v) o.edits[id].ov={s:num(v.s,.8),x:num(v.x,0),y:num(v.y,0),op:num(v.op,.9)}} return o};
+let metaT=null; function saveMetaSoon(){clearTimeout(metaT); const k=metaKey(); metaT=setTimeout(()=>saveMeta(k),400)}
+async function saveMeta(k=metaKey()){try{await put('kv',{v:5,edits,facs,extras},k); $('saved').textContent='Saved on this phone '+new Date().toLocaleTimeString()}catch(e){$('saved').textContent='NOT saved: '+e.message+'. Back up with Share file.'; toast('Saving failed: storage full?')}}
+async function saveKf(sid,k=slot){try{await put('kf',kfPack(sid),`${k}:${sid}`); $('saved').textContent='Scan saved '+new Date().toLocaleTimeString()}catch(e){$('saved').textContent='Scan NOT saved: '+e.message; toast('Saving the scan failed')}}
+async function loadAll(){
+  if(!cv) return;
+  try{
+    const m=await get('kv',metaKey());
+    if(m){ cleanOv(m); edits=m.edits||{}; facs=m.facs||[]; extras=m.extras||[];
+      if(m.kfs){ const by={}; for(const k of m.kfs) (by[k.sid]=by[k.sid]||[]).push(k); for(const sid in by){kfUnpack(sid,by[sid]); await saveKf(sid)} delete m.kfs; await saveMeta() } } // older format
+    for(const key of await keys('kf')||[]){ if(!String(key).startsWith(slot+':')) continue; const sid=String(key).slice(slot.length+1); kfUnpack(sid,await get('kf',key)) }
+  }catch(e){console.error(e)}
+}
+async function putMedia(id,k,blob,type){const old=media[id+'|'+k]; if(old?.src==='local') URL.revokeObjectURL(old.url); await put('media',{blob,type},id+'|'+k); media[id+'|'+k]={url:URL.createObjectURL(blob),type,src:'local'}}
+async function delMedia(id,k){await del('media',id+'|'+k); delete media[id+'|'+k]; const p=pubMedia[id]; if(p&&p[k]) media[id+'|'+k]={url:p[k],type:p[k+'Type']||(k==='au'?'audio':k==='sub'?'text':'image'),src:'pub'}; if(k==='sub') subsFor=null}
+async function loadLocalMedia(){try{for(const k of await keys('media')||[]){const m=await get('media',k); if(!m) continue; if(String(k).startsWith('pub:')){const kk=String(k).slice(4); if(media[kk]?.src==='pub') media[kk]={...media[kk],url:URL.createObjectURL(m.blob)}} else media[k]={url:URL.createObjectURL(m.blob),type:m.type,src:'local'}}}catch(e){}}
+async function loadPubMedia(){try{const r=await fetch('media.json',{cache:'no-cache'}); if(!r.ok) return; pubMedia=await r.json();
+  for(const id in pubMedia) for(const k of ['ov','au','sub']) if(pubMedia[id][k]) media[id+'|'+k]={url:pubMedia[id][k],alt:pubMedia[id].alt,type:pubMedia[id][k+'Type']||(k==='au'?'audio':k==='sub'?'text':(/\.(mp4|mov|webm)$/i.test(pubMedia[id][k])?'video':'image')),src:'pub'}}catch(e){}}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const f32=a=>b64(new Uint8Array(a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength)));
+async function toFile(withMedia){
+  const out={v:5,edits,facs,extras,kfs:[],media:{}};
+  for(const sid of new Set(kfs.map(k=>k.sid))) for(const k of kfPack(sid)) out.kfs.push({...k,sid,d:b64(k.d),pts:f32(k.pts)});
+  if(withMedia) for(const k in media) if(media[k].src==='local'){const m=await get('media',k); if(m) out.media[k]={type:m.type,mime:m.blob.type,d:b64(new Uint8Array(await m.blob.arrayBuffer()))}}
+  return JSON.stringify(out)}
+async function fromFile(o){
+  cleanOv(o); for(const k of kfs) k.desc.delete(); kfs.length=0; edits=o.edits||{}; facs=o.facs||[]; extras=o.extras||[];
+  const by={}; for(const k of o.kfs||[]) (by[k.sid]=by[k.sid]||[]).push({...k,d:unb64(k.d),pts:new Float32Array(unb64(k.pts).buffer)});
+  for(const key of await keys('kf')||[]) if(String(key).startsWith(slot+':')) await del('kf',key);
+  for(const sid in by){kfUnpack(sid,by[sid]); await saveKf(sid)} await saveMeta();
+  for(const k in o.media||{}){const m=o.media[k],[id,kk]=k.split('|'); await putMedia(id,kk,new Blob([unb64(m.d)],{type:m.mime}),m.type)}}
+async function loadPublished(){try{const r=await fetch('tour-data.json',{cache:'no-cache'}); if(!r.ok||!/json/.test(r.headers.get('content-type')||'')) return; await fromFile(await r.json())}catch(e){}}
+let shareFile=null;
+async function prep(withMedia){
+  banner('Preparing tour file…'); const blob=new Blob([await toFile(withMedia)],{type:'application/json'});
+  shareFile=new File([blob],`louvre-tour-${slot}-${withMedia?'full':'scans'}-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
+  $('shareBtn').hidden=false; $('shareBtn').textContent=`Share file (${(blob.size/1e6).toFixed(1)} MB)`; banner('File ready','Tap “Share file”'); $('shareBtn').focus();
+}
+$('expS').onclick=()=>prep(false); $('expM').onclick=()=>prep(true);
+$('shareBtn').onclick=async()=>{ if(!shareFile) return;
+  try{ if(navigator.canShare&&navigator.canShare({files:[shareFile]})){await navigator.share({files:[shareFile],title:'Louvre tour'});return} }catch(e){ if(e.name==='AbortError') return }
+  const u=URL.createObjectURL(shareFile), a=document.createElement('a'); a.href=u; a.download=shareFile.name; a.click(); setTimeout(()=>URL.revokeObjectURL(u),10000) };
+$('impB').onclick=()=>$('imp').click();
+$('imp').onchange=async()=>{const f=$('imp').files[0]; if(!f) return;
+  try{await fromFile(JSON.parse(await f.text())); ready(); renderSet(); renderVis(); banner('Tour file loaded',`${new Set(kfs.map(k=>k.sid)).size} stops scanned`)}catch(e){banner('Could not read that file',e.message)} $('imp').value=''};
+$('cacheAll').onclick=async()=>{
+  const urls=['./','index.html','stops.json','opencv.js','media.json','tour-data.json','manifest.json','icon-180.png','icon-512.png']; let ok=0;
+  const pub=Object.entries(media).filter(([k,m])=>m.src==='pub'), total=urls.length+pub.length;
+  for(const u of urls){try{const r=await fetch(u,{cache:'reload'}); if(r.ok) ok++}catch(e){} $('cacheAll').textContent=`Downloading… ${ok}/${total}`}
+  for(const [k] of pub){try{const p=pubMedia[k.split('|')[0]][k.split('|')[1]]; const r=await fetch(p); if(r.ok){const b=await r.blob(); await put('media',{blob:b,type:media[k].type},'pub:'+k); media[k]={...media[k],url:URL.createObjectURL(b)}; ok++}}catch(e){} $('cacheAll').textContent=`Downloading… ${ok}/${total}`}
+  $('cacheAll').textContent=`Saved for offline (${ok}/${total} files)`};
+
+// hooks for automated tests
+window.__tourTest={kfs,get cur(){return idx()},go,active,S,ed,addFrame:(sid,c,hd=null,anchor=false)=>{const f=features(c);kfs.push({sid,desc:f.desc,pts:f.pts,hd,anchor,w:f.w,h:f.h});return f.n},
+  saveKf,toFile,fromFile:async s=>{await fromFile(JSON.parse(s));return kfs.length},setHeading:(h,b)=>{heading=h;if(b!=null)pitch=b},get target(){return target},media,putMedia,get extras(){return extras},
+  setSpeaking:v=>{speaking=v}};
+}
+</script>
+</body>
+</html>
