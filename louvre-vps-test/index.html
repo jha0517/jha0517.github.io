@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Visual positioning test</title>
+<title>Indoor navigation test</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--ink:light-dark(#111,#eee);--mut:light-dark(#666,#9aa);--acc:#ff7a1a;--ok:#1aa06b;--card:light-dark(#f3f4f6,#1a2029)}
 *{box-sizing:border-box;min-width:0}
@@ -16,113 +16,136 @@ nav button{flex:1}
 button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:0;padding:0 14px;background:var(--card);color:var(--ink)}
 button.on{background:var(--ink);color:var(--bg)}
 button.go{background:var(--acc);color:#fff}
+button.sm{min-height:36px;font-size:14px;padding:0 10px}
 button:disabled{opacity:.4}
-#stage{position:relative;background:#000;aspect-ratio:4/3;width:100%;max-width:640px;margin:0 auto}
+#stage{position:relative;background:#000;aspect-ratio:3/4;max-height:62vh;width:100%;max-width:520px;margin:0 auto;overflow:hidden}
 video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#big{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:22px;font-weight:700}
-#big small{display:block;font-size:14px;font-weight:400;opacity:.85}
-main{padding:12px 16px;max-width:640px;margin:0 auto}
+#big{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,rgba(0,0,0,.8));color:#fff;font-size:21px;font-weight:700}
+#big small{display:block;font-size:14px;font-weight:400;opacity:.9}
+#arrow{position:absolute;left:50%;top:38%;width:150px;height:150px;margin:-75px 0 0 -75px;transition:transform .2s linear;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
+main{padding:12px 16px;max-width:520px;margin:0 auto}
 input{font:inherit;font-size:16px;width:100%;min-height:44px;border-radius:10px;border:1px solid var(--mut);padding:0 12px;background:var(--bg);color:var(--ink)}
-.row{display:flex;gap:8px;margin:8px 0}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
 .row>*{flex:1}
-.areas{list-style:none;padding:0;margin:8px 0}
-.areas li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--card)}
-.areas li span{flex:1}
-.bar{height:10px;background:var(--card);border-radius:5px;overflow:hidden;margin:2px 0 8px}
-.bar i{display:block;height:100%;background:var(--acc)}
-.bar.best i{background:var(--ok)}
+.stops{list-style:none;padding:0;margin:8px 0}
+.stops li{padding:10px 0;border-bottom:1px solid var(--card)}
+.stops .t{display:flex;gap:8px;align-items:center}
+.stops .t b{flex:1}
+.stops .m{color:var(--mut);font-size:14px;margin:2px 0 6px}
+.stops input{min-height:38px;font-size:16px}
 p.help{color:var(--mut);font-size:14px}
+h2{font-size:16px;margin:16px 0 4px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
-<h1>Visual positioning test</h1>
+<h1>Indoor navigation test</h1>
 <p id="load">Loading the image-matching engine…</p>
 </header>
 <nav>
-<button id="tScan" class="on">1. Scan</button>
-<button id="tDet">2. Detect</button>
+<button id="tSet" class="on">1. Tour setup</button>
+<button id="tVis">2. Visitor</button>
 </nav>
 <div id="stage">
 <video id="vid" playsinline muted autoplay></video>
 <canvas id="ov"></canvas>
+<div id="hud"><span id="hudL"></span><span id="hudR"></span></div>
+<svg id="arrow" viewBox="0 0 100 100" hidden><path d="M50 6 L84 60 L62 60 L62 94 L38 94 L38 60 L16 60 Z" fill="#ff7a1a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
 <div id="big">Tap “Start camera”<small></small></div>
 </div>
 <main>
 <button id="cam" class="go" style="width:100%" disabled>Start camera</button>
 
-<section id="scanUI">
-<p class="help">Type a name for the spot, press <b>Start scanning</b>, then slowly pan around that spot for about 15 seconds: left to right, a little up and down, a step closer and a step back. Repeat for each spot.</p>
-<input id="area" placeholder="Spot name, e.g. Desk, Kitchen, Stop 1" autocomplete="off">
-<div class="row"><button id="rec" class="go" disabled>Start scanning</button></div>
-<ul class="areas" id="list"></ul>
+<section id="setUI">
+<p class="help">Walk your route in order. At each stop: type its name, tap <b>Scan this stop</b> and slowly pan around for about 15 seconds, then tap <b>Stop</b>. Then hold the phone upright, face the way a visitor should walk next, and tap <b>Set direction</b> on that stop.</p>
+<input id="area" placeholder="Stop name, e.g. Stop 1 – Entrance" autocomplete="off">
+<div class="row"><button id="rec" class="go" disabled>Scan this stop</button></div>
+<h2>Your route</h2>
+<ol class="stops" id="list"></ol>
 <p class="help" id="saved"></p>
+<h2>Share the tour with another phone</h2>
+<p class="help">Save the tour as a file, then open this page on the visitor's phone and load that file.</p>
+<div class="row"><button id="exp" class="sm">Save tour file</button><button id="impB" class="sm">Load tour file</button><input id="imp" type="file" accept=".json,application/json" hidden></div>
+<div class="row"><button id="clr" class="sm">Delete whole tour</button></div>
 </section>
 
-<section id="detUI" hidden>
-<p class="help">Point the camera at any of the spots you scanned. The page compares what it sees with your scan and shows its best guess. Green bar = winner.</p>
-<div class="row"><button id="det" class="go" disabled>Start detecting</button></div>
-<div id="bars"></div>
+<section id="visUI" hidden>
+<p class="help">Point the camera around you. When the page recognises a stop, an arrow points toward the next stop. Walk that way; when you reach the next stop it moves on by itself.</p>
+<div class="row"><button id="det" class="go" disabled>Start tour</button></div>
+<p class="help" id="vinfo"></p>
 </section>
 </main>
 
 <script>
 {
 const $=i=>document.getElementById(i);
-const W=360; // processing width
+const W=360, FOV=60; // processing width, approx horizontal field of view in degrees
 const MAXKF=30, KF_MS=500, DET_MS=250;
-let cv=null, orb=null, bf=null, stream=null, mode='scan', scanning=false, detecting=false;
-const map=[]; // {area, desc:cv.Mat, pts:Float32Array}
-const smooth={};
+let cv=null, orb=null, bf=null, stream=null, mode='set', scanning=false, touring=false;
+let heading=null; // live compass heading in degrees (0 = north)
+const map=[];   // keyframes {area, desc:cv.Mat, pts:Float32Array, hd:number|null}
+let stops=[];   // [{name, dir:number|null, hint:string}]
 const can=document.createElement('canvas');
 const ctx=can.getContext('2d',{willReadFrequently:true});
 const ov=$('ov'), octx=ov.getContext('2d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=a=>((a%360)+360)%360, diff=(a,b)=>((a-b+540)%360)-180;
+const card=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(norm(d)/45)%8];
+const say=(a,b='')=>{$('big').innerHTML=esc(a)+'<small>'+esc(b)+'</small>'};
 
 // ---- load OpenCV with progress ----
 (async()=>{
   try{
-    const url='opencv.js'; // OpenCV.js 4.12 (@techstark/opencv-js build)
-    const r=await fetch(url); const tot=+r.headers.get('content-length')||0;
+    const r=await fetch('opencv.js'); // OpenCV.js 4.12 (@techstark/opencv-js build)
     const rd=r.body.getReader(); const parts=[]; let got=0;
     for(;;){const {done,value}=await rd.read(); if(done)break; parts.push(value); got+=value.length;
-      $('load').textContent=`Loading the image-matching engine… ${Math.min(99,Math.round(got/108728))}%`;}
+      $('load').textContent=`Loading the image-matching engine… ${Math.min(99,Math.round(got/108728))}%`}
     const s=document.createElement('script'); s.src=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}));
     await new Promise((ok,no)=>{s.onload=ok;s.onerror=no;document.body.appendChild(s)});
     let c=window.cv; if(c instanceof Promise) c=await c;
     if(!c.Mat) await new Promise(ok=>{c.onRuntimeInitialized=ok});
     cv=c; orb=new cv.ORB(500); bf=new cv.BFMatcher(cv.NORM_HAMMING,false);
     $('load').textContent='Engine ready.'; $('cam').disabled=false;
-    await loadMap(); renderList();
+    await loadAll(); renderList();
     window.__vps={ready:true};
   }catch(e){$('load').textContent='Could not load the engine: '+e.message}
 })();
 
-// ---- camera ----
+// ---- camera + compass ----
 $('cam').onclick=async()=>{
+  // iPhone asks for compass permission; must be requested from this tap
+  try{ if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission() }catch(e){}
+  addEventListener('deviceorientation',onOri,true);
+  addEventListener('deviceorientationabsolute',onOri,true);
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}}});
     $('vid').srcObject=stream; await $('vid').play();
     $('cam').hidden=true; $('rec').disabled=false; $('det').disabled=false;
-    say(mode==='scan'?'Camera on. Name a spot and scan it.':'Camera on. Press Start detecting.');
+    say(mode==='set'?'Camera on. Name your first stop and scan it.':'Camera on. Tap Start tour.');
   }catch(e){say('Camera blocked',e.name+': allow camera access for this site and reload.')}
+  setInterval(hud,300);
 };
-
-function say(a,b=''){$('big').innerHTML=esc(a)+'<small>'+esc(b)+'</small>'}
+function onOri(e){
+  if(e.webkitCompassHeading!=null) heading=e.webkitCompassHeading;            // iPhone
+  else if((e.absolute||e.type==='deviceorientationabsolute')&&e.alpha!=null) heading=norm(360-e.alpha); // Android
+}
+function hud(){$('hudR').textContent=heading==null?'Compass: off':`Facing ${Math.round(heading)}° ${card(heading)}`}
 
 // ---- tabs ----
-function setMode(m){mode=m; scanning=false; detecting=false;
-  $('tScan').classList.toggle('on',m==='scan'); $('tDet').classList.toggle('on',m==='det');
-  $('scanUI').hidden=m!=='scan'; $('detUI').hidden=m!=='det';
-  $('rec').textContent='Start scanning'; $('det').textContent='Start detecting';
+function setMode(m){mode=m; scanning=false; touring=false;
+  $('tSet').classList.toggle('on',m==='set'); $('tVis').classList.toggle('on',m==='vis');
+  $('setUI').hidden=m!=='set'; $('visUI').hidden=m!=='vis'; $('arrow').hidden=true; $('hudL').textContent='';
+  $('rec').textContent='Scan this stop'; $('det').textContent='Start tour';
   octx.clearRect(0,0,ov.width,ov.height);
-  if(stream) say(m==='scan'?'Name a spot and scan it.':'Press Start detecting.');
+  if(stream) say(m==='set'?'Name a stop and scan it.':'Tap Start tour.');
+  if(m==='set') renderList();
 }
-$('tScan').onclick=()=>setMode('scan'); $('tDet').onclick=()=>setMode('det');
+$('tSet').onclick=()=>setMode('set'); $('tVis').onclick=()=>setMode('vis');
 
 // ---- features ----
-function features(src){ // src: video or canvas
+function features(src){
   const sw=src.videoWidth||src.width, sh=src.videoHeight||src.height;
   const H=Math.round(W*sh/sw); can.width=W; can.height=H;
   ctx.drawImage(src,0,0,W,H);
@@ -135,19 +158,16 @@ function features(src){ // src: video or canvas
   kp.delete();
   return {desc,pts,n,w:W,h:H};
 }
-
 function dots(f,col,idx){
   const vw=ov.clientWidth, vh=ov.clientHeight; ov.width=vw; ov.height=vh;
-  // object-fit:cover mapping
   const s=Math.max(vw/f.w,vh/f.h), ox=(vw-f.w*s)/2, oy=(vh-f.h*s)/2;
   octx.fillStyle=col;
-  const list=idx||[...Array(f.n).keys()];
-  for(const i of list){octx.beginPath();octx.arc(ox+f.pts[2*i]*s,oy+f.pts[2*i+1]*s,3,0,7);octx.fill()}
+  for(const i of idx||[...Array(f.n).keys()]){octx.beginPath();octx.arc(ox+f.pts[2*i]*s,oy+f.pts[2*i+1]*s,3,0,7);octx.fill()}
 }
-
-// match frame f against keyframe k -> inlier count + inlier indices in f
+// match live frame f against keyframe k -> inliers, inlier indices, horizontal offset (degrees) of the live view vs the keyframe
 function match(f,k){
-  if(f.n<10||k.desc.rows<10) return {inl:0,idx:[]};
+  const none={inl:0,idx:[],dx:0};
+  if(f.n<10||k.desc.rows<10) return none;
   const mv=new cv.DMatchVectorVector(); bf.knnMatch(f.desc,k.desc,mv,2);
   const a=[],b=[],qi=[];
   for(let i=0;i<mv.size();i++){const pr=mv.get(i);
@@ -155,91 +175,144 @@ function match(f,k){
       if(m1.distance<0.75*m2.distance){a.push(f.pts[2*m1.queryIdx],f.pts[2*m1.queryIdx+1]);b.push(k.pts[2*m1.trainIdx],k.pts[2*m1.trainIdx+1]);qi.push(m1.queryIdx)}}
     pr.delete()}
   mv.delete();
-  if(qi.length<8) return {inl:0,idx:[]};
+  if(qi.length<8) return none;
   const A=cv.matFromArray(qi.length,1,cv.CV_32FC2,a), B=cv.matFromArray(qi.length,1,cv.CV_32FC2,b), mask=new cv.Mat();
   const Hm=cv.findHomography(A,B,cv.RANSAC,6,mask);
-  let inl=0; const idx=[];
-  if(!Hm.empty()) for(let i=0;i<qi.length;i++) if(mask.data[i]){inl++;idx.push(qi[i])}
+  let inl=0, dx=0; const idx=[];
+  if(!Hm.empty()){
+    for(let i=0;i<qi.length;i++) if(mask.data[i]){inl++;idx.push(qi[i])}
+    // where the centre of the live view lands in the keyframe
+    const h=Hm.data64F, cx=f.w/2, cy=f.h/2, w=h[6]*cx+h[7]*cy+h[8];
+    if(Math.abs(w)>1e-6){const kx=(h[0]*cx+h[1]*cy+h[2])/w; dx=Math.max(-FOV,Math.min(FOV,(kx-W/2)/W*FOV))}
+  }
   A.delete();B.delete();mask.delete();Hm.delete();
-  return {inl,idx};
+  return {inl,idx,dx};
 }
 
-// ---- scan ----
+// ---- setup: scan ----
 $('rec').onclick=()=>{
-  if(scanning){scanning=false;$('rec').textContent='Start scanning';saveMap();say('Saved.','Scan another spot, or switch to Detect.');return}
-  const name=$('area').value.trim(); if(!name){$('area').focus();say('Type a spot name first.');return}
-  scanning=true; $('rec').textContent='Stop scanning'; scanLoop(name);
+  if(scanning){scanning=false;$('rec').textContent='Scan this stop';saveAll();renderList();
+    const s=stops[stops.length-1]; say('Scan saved.', s&&s.dir==null?'Now face toward the next stop and tap Set direction below.':'Scan the next stop.');
+    if(stops.length) $('area').value=`Stop ${stops.length+1}`; return}
+  const name=$('area').value.trim(); if(!name){$('area').focus();say('Type a stop name first.');return}
+  if(!stops.some(s=>s.name===name)) stops.push({name,dir:null,hint:''});
+  scanning=true; $('rec').textContent='Stop'; scanLoop(name);
 };
 async function scanLoop(name){
-  let added=0;
-  while(scanning&&mode==='scan'){
+  while(scanning&&mode==='set'){
     const t=performance.now();
     const f=features($('vid'));
-    const have=map.filter(k=>k.area===name).length;
-    if(f.n>=60 && have<MAXKF){map.push({area:name,desc:f.desc,pts:f.pts});added++;renderList()}
-    else f.desc.delete();
+    const have=map.filter(k=>k.area===name).length, add=f.n>=60&&have<MAXKF;
+    if(add) map.push({area:name,desc:f.desc,pts:f.pts,hd:heading}); else f.desc.delete();
     dots(f,'#ff7a1a');
-    say(`Scanning “${name}”`, f.n<60?'Too plain here, aim at something with more detail':`${have+(f.n>=60&&have<MAXKF?1:0)} snapshots${have>=MAXKF?' (full, press Stop)':''}`);
+    say(`Scanning “${name}”`, f.n<60?'Too plain here, aim at something with more detail':`${have+(add?1:0)} snapshots${have>=MAXKF?' (full, tap Stop)':''}`);
     await new Promise(r=>setTimeout(r,Math.max(0,KF_MS-(performance.now()-t))));
   }
 }
 
 function renderList(){
   const c={}; for(const k of map) c[k.area]=(c[k.area]||0)+1;
-  const names=Object.keys(c);
-  $('list').innerHTML=names.length?names.map(n=>`<li><span><b>${esc(n)}</b> · ${c[n]} snapshots</span><button data-del="${esc(n)}">Delete</button></li>`).join(''):'<li><span>No spots scanned yet.</span></li>';
+  $('list').innerHTML=stops.length?stops.map((s,i)=>{
+    const last=i===stops.length-1;
+    const dir=last?'Last stop (no direction needed)':s.dir==null?'Direction to next stop: not set':`Next stop is ${Math.round(s.dir)}° ${card(s.dir)}`;
+    return `<li><div class="t"><b>${i+1}. ${esc(s.name)}</b><button class="sm" data-up="${i}" ${i?'':'disabled'}>Up</button><button class="sm" data-del="${i}">Delete</button></div>
+    <div class="m">${c[s.name]||0} snapshots · ${dir}</div>
+    ${last?'':`<div class="row"><button class="sm go" data-dir="${i}">Set direction (face next stop)</button></div>
+    <input data-hint="${i}" placeholder="Hint for visitors, e.g. through the arch, then left" value="${esc(s.hint||'')}">`}</li>`}).join(''):'<li>No stops yet.</li>';
 }
-$('list').onclick=e=>{const n=e.target.dataset.del; if(n==null)return;
-  for(let i=map.length-1;i>=0;i--) if(map[i].area===n){map[i].desc.delete();map.splice(i,1)}
-  delete smooth[n]; renderList(); saveMap()};
-
-// ---- detect ----
-$('det').onclick=()=>{
-  if(detecting){detecting=false;$('det').textContent='Start detecting';return}
-  if(!map.length){say('Nothing scanned yet','Go to 1. Scan first.');return}
-  detecting=true; $('det').textContent='Stop detecting'; detLoop();
+$('list').onclick=e=>{
+  const d=e.target.dataset;
+  if(d.dir!=null){ if(heading==null){say('Compass not available','Reload, tap Start camera and allow motion & orientation access.');return}
+    stops[+d.dir].dir=heading; say(`Direction saved: ${Math.round(heading)}° ${card(heading)}`); saveAll(); renderList()}
+  if(d.up!=null){const i=+d.up; [stops[i-1],stops[i]]=[stops[i],stops[i-1]]; saveAll(); renderList()}
+  if(d.del!=null){const n=stops[+d.del].name; stops.splice(+d.del,1);
+    for(let i=map.length-1;i>=0;i--) if(map[i].area===n){map[i].desc.delete();map.splice(i,1)}
+    saveAll(); renderList()}
 };
-async function detLoop(){
-  while(detecting&&mode==='det'){
+$('list').oninput=e=>{const i=e.target.dataset.hint; if(i!=null){stops[+i].hint=e.target.value; clearTimeout(window.__h); window.__h=setTimeout(saveAll,500)}};
+$('clr').onclick=()=>{ if($('clr').dataset.sure!=='1'){$('clr').dataset.sure='1';$('clr').textContent='Tap again to delete everything';setTimeout(()=>{$('clr').dataset.sure='';$('clr').textContent='Delete whole tour'},4000);return}
+  for(const k of map) k.desc.delete(); map.length=0; stops=[]; saveAll(); renderList(); $('clr').dataset.sure=''; $('clr').textContent='Delete whole tour'};
+
+// ---- visitor ----
+let cur=-1, sm={}, offset=null, seen={};
+$('det').onclick=()=>{
+  if(touring){touring=false;$('det').textContent='Start tour';$('arrow').hidden=true;return}
+  if(!map.length){say('No tour yet','Set one up in 1. Tour setup, or load a tour file there.');return}
+  touring=true; cur=-1; sm={}; seen={}; offset=null; $('det').textContent='Stop tour'; tourLoop();
+};
+async function tourLoop(){
+  while(touring&&mode==='vis'){
     const t=performance.now();
     const f=features($('vid'));
-    const score={}; let bestIdx=[];let bestInl=0;
-    for(const k of map){const r=match(f,k); if(r.inl>(score[k.area]||0))score[k.area]=r.inl; if(r.inl>bestInl){bestInl=r.inl;bestIdx=r.idx}}
-    const areas=[...new Set(map.map(k=>k.area))];
-    for(const a of areas) smooth[a]=0.6*(smooth[a]||0)+0.4*(score[a]||0);
-    const ranked=areas.map(a=>[a,smooth[a]]).sort((x,y)=>y[1]-x[1]);
-    const [ba,bs]=ranked[0], ss=ranked[1]?ranked[1][1]:0;
-    // confidence: strength of match (saturates ~40 inliers) x margin over runner-up
-    const strength=Math.min(1,Math.max(0,(bs-8)/32)), margin=bs>0?(bs-ss)/bs:0;
-    const conf=Math.round(100*strength*(ranked.length>1?0.4+0.6*margin:1));
-    dots(f,'#1aa06b',bestIdx);
-    const ms=Math.round(performance.now()-t);
-    if(bs<10) say('Not sure where this is',`Best guess ${ba}, too few matches (${ms} ms)`);
-    else say(`You're at: ${ba}`,`Confidence ${conf}% · ${Math.round(bs)} matching points (${ms} ms)`);
-    const mx=Math.max(40,...ranked.map(r=>r[1]));
-    $('bars').innerHTML=ranked.map(([a,s],i)=>`<div>${esc(a)} · ${Math.round(s)}</div><div class="bar${i===0&&bs>=10?' best':''}"><i style="width:${100*s/mx}%"></i></div>`).join('');
+    const best={}; let top={inl:0,idx:[],k:null,dx:0};
+    for(const k of map){const r=match(f,k); if(r.inl>(best[k.area]?.inl||0)) best[k.area]={...r,k}; if(r.inl>top.inl) top={...r,k}}
     f.desc.delete();
-    window.__vps.last={area:ba,score:bs,conf,ranked};
+    for(const s of stops) sm[s.name]=0.6*(sm[s.name]||0)+0.4*(best[s.name]?.inl||0);
+    const ranked=stops.map((s,i)=>[i,sm[s.name]]).sort((x,y)=>y[1]-x[1]);
+    const [bi,bs]=ranked[0]||[-1,0], ss=ranked[1]?ranked[1][1]:0;
+    // count a stop as reached after 2 confident frames in a row
+    if(bi>=0&&bs>=15&&bs>1.5*ss){seen={[bi]:(seen[bi]||0)+1}}else seen={};
+    if(bi>=0&&seen[bi]>=2&&bi!==cur){cur=bi; if(navigator.vibrate)navigator.vibrate(80)}
+    // compass correction: matched snapshot tells us which way we really face
+    if(top.inl>=20&&top.k.hd!=null&&heading!=null){
+      const trueFacing=norm(top.k.hd+top.dx), o=diff(trueFacing,heading);
+      offset=offset==null?o:offset+0.3*diff(o,offset);
+    }
+    dots(f,'#1aa06b',top.inl>=15?top.idx:[]);
+    show();
+    window.__vps.last={cur,bs,offset,ranked};
     await new Promise(r=>setTimeout(r,Math.max(0,DET_MS-(performance.now()-t))));
   }
 }
+function show(){
+  const arrow=$('arrow');
+  $('hudL').textContent=cur>=0?`Stop ${cur+1} of ${stops.length}`:'';
+  if(cur<0){arrow.hidden=true; say('Looking for a stop…','Point the camera around slowly'); return}
+  const s=stops[cur];
+  if(cur===stops.length-1){arrow.hidden=true; say(`You've arrived: ${s.name}`,'This is the last stop of the tour.'); return}
+  const next=stops[cur+1];
+  if(s.dir==null){arrow.hidden=true; say(`You're at: ${s.name}`,`Next: ${next.name} (no direction was set for this stop)`); return}
+  if(heading==null){arrow.hidden=true; say(`You're at: ${s.name}`,`Next: ${next.name}. Head ${card(s.dir)} (${Math.round(s.dir)}°). ${s.hint||''}`); return}
+  const facing=norm(heading+(offset||0)), turn=diff(s.dir,facing);
+  arrow.hidden=false; arrow.style.transform=`rotate(${turn}deg)`;
+  const words=Math.abs(turn)<20?'Straight ahead':turn>0?(turn>120?'Turn around (right)':'Turn right'):(turn<-120?'Turn around (left)':'Turn left');
+  say(`Next: ${next.name}`,`${words} · ${s.hint||`from ${s.name}`}`);
+  $('vinfo').textContent=`Last recognised: ${s.name}. Compass correction ${offset==null?'not yet measured':Math.round(offset)+'°'}.`;
+}
 
-// ---- save on this phone (IndexedDB) ----
+// ---- save on this phone (IndexedDB) + tour files ----
 function db(){return new Promise((ok,no)=>{const r=indexedDB.open('vps-test',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-async function saveMap(){
-  try{const d=await db(); const data=map.map(k=>({area:k.area,rows:k.desc.rows,cols:k.desc.cols,d:new Uint8Array(k.desc.data),pts:k.pts}));
-    d.transaction('kv','readwrite').objectStore('kv').put(data,'map');
-    $('saved').textContent='Scan saved on this phone, so it is still here if you reload the page.'}catch(e){$('saved').textContent='Could not save the scan on this phone ('+e.message+'); it lasts until you close the page.'}
+const pack=()=>({v:2,stops,map:map.map(k=>({area:k.area,rows:k.desc.rows,cols:k.desc.cols,d:new Uint8Array(k.desc.data),pts:k.pts,hd:k.hd??null}))});
+function unpack(o){
+  for(const k of map) k.desc.delete(); map.length=0;
+  for(const k of o.map||[]){const m=new cv.Mat(k.rows,k.cols,cv.CV_8U); m.data.set(k.d); map.push({area:k.area,desc:m,pts:k.pts instanceof Float32Array?k.pts:new Float32Array(k.pts),hd:k.hd??null})}
+  stops=o.stops||[];
+  for(const k of map) if(!stops.some(s=>s.name===k.area)) stops.push({name:k.area,dir:null,hint:''}); // scans from the first test version
 }
-async function loadMap(){
-  try{const d=await db(); const data=await new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get('map');r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>ok([])});
-    for(const k of data){const m=new cv.Mat(k.rows,k.cols,cv.CV_8U); m.data.set(k.d); map.push({area:k.area,desc:m,pts:k.pts})}
-    if(data.length) $('saved').textContent='Loaded your earlier scan from this phone.'}catch(e){}
+async function saveAll(){
+  try{const d=await db(); d.transaction('kv','readwrite').objectStore('kv').put(pack(),'tour');
+    $('saved').textContent='Tour saved on this phone.'}catch(e){$('saved').textContent='Could not save on this phone ('+e.message+').'}
 }
+async function loadAll(){
+  try{const d=await db(); const get=key=>new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
+    const t=await get('tour'); if(t) unpack(t); else {const old=await get('map'); if(old) unpack({map:old})}
+    if(map.length) $('saved').textContent='Loaded your tour from this phone.'}catch(e){}
+}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+$('exp').onclick=()=>{
+  const p=pack(), j=JSON.stringify({v:2,stops:p.stops,map:p.map.map(k=>({...k,d:b64(k.d),pts:Array.from(k.pts,x=>Math.round(x*10)/10)}))});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([j],{type:'application/json'})); a.download='tour.json'; a.click();
+};
+$('impB').onclick=()=>$('imp').click();
+$('imp').onchange=async()=>{const f=$('imp').files[0]; if(!f)return;
+  try{const o=JSON.parse(await f.text()); unpack({stops:o.stops,map:o.map.map(k=>({...k,d:unb64(k.d)}))}); await saveAll(); renderList(); say('Tour loaded',`${stops.length} stops. Switch to 2. Visitor to try it.`)}
+  catch(e){say('Could not read that file',e.message)} $('imp').value=''};
 
 // test hooks (used for automated checks)
-window.__vpsTest={features,match,map,addFrame:(name,c)=>{const f=features(c);map.push({area:name,desc:f.desc,pts:f.pts});return f.n},
-  detect:c=>{const f=features(c);const s={};for(const k of map){const r=match(f,k);if(r.inl>(s[k.area]||0))s[k.area]=r.inl}f.desc.delete();return s}};
+window.__vpsTest={map,get stops(){return stops},setStops:s=>{stops=s},addFrame:(name,c,hd=null)=>{const f=features(c);map.push({area:name,desc:f.desc,pts:f.pts,hd});return f.n},
+  best:c=>{const f=features(c);const s={};for(const k of map){const r=match(f,k);if(r.inl>(s[k.area]?.inl||0))s[k.area]={inl:r.inl,dx:Math.round(r.dx)}}f.desc.delete();return s},
+  roundtrip:()=>{const p=pack();const j=JSON.parse(JSON.stringify({stops:p.stops,map:p.map.map(k=>({...k,d:b64(k.d),pts:Array.from(k.pts)}))}));unpack({stops:j.stops,map:j.map.map(k=>({...k,d:unb64(k.d)}))});return map.length}};
 }
 </script>
 </body>
