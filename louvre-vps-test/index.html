@@ -59,9 +59,10 @@ h2{font-size:16px;margin:16px 0 4px}
 <button id="cam" class="go" style="width:100%" disabled>Start camera</button>
 
 <section id="setUI">
-<p class="help">Walk your route in order. At each stop: type its name, tap <b>Scan this stop</b> and slowly pan around for about 15 seconds, then tap <b>Stop</b>. Then hold the phone upright, face the way a visitor should walk next, and tap <b>Set direction</b> on that stop.</p>
+<p class="help">Walk your route in order. At each stop: type its name, tap <b>Scan this stop</b> and slowly pan around for about 15 seconds, then tap <b>Stop</b>. Then hold the phone upright, face the way a visitor should walk next, and tap the orange <b>Set direction</b> button that appears under it. You can also set or change it later in the route list below.</p>
 <input id="area" placeholder="Stop name, e.g. Stop 1 – Entrance" autocomplete="off">
 <div class="row"><button id="rec" class="go" disabled>Scan this stop</button></div>
+<div class="row"><button id="dirNow" class="go" hidden>Set direction to next stop</button></div>
 <h2>Your route</h2>
 <ol class="stops" id="list"></ol>
 <p class="help" id="saved"></p>
@@ -84,7 +85,7 @@ const $=i=>document.getElementById(i);
 const W=360, FOV=60; // processing width, approx horizontal field of view in degrees
 const MAXKF=30, KF_MS=500, DET_MS=250;
 let cv=null, orb=null, bf=null, stream=null, mode='set', scanning=false, touring=false;
-let heading=null; // live compass heading in degrees (0 = north)
+let heading=null, scanName=''; // live compass heading in degrees (0 = north)
 const map=[];   // keyframes {area, desc:cv.Mat, pts:Float32Array, hd:number|null}
 let stops=[];   // [{name, dir:number|null, hint:string}]
 const can=document.createElement('canvas');
@@ -137,7 +138,7 @@ function hud(){$('hudR').textContent=heading==null?'Compass: off':`Facing ${Math
 function setMode(m){mode=m; scanning=false; touring=false;
   $('tSet').classList.toggle('on',m==='set'); $('tVis').classList.toggle('on',m==='vis');
   $('setUI').hidden=m!=='set'; $('visUI').hidden=m!=='vis'; $('arrow').hidden=true; $('hudL').textContent='';
-  $('rec').textContent='Scan this stop'; $('det').textContent='Start tour';
+  $('rec').textContent='Scan this stop'; $('det').textContent='Start tour'; $('dirNow').hidden=true;
   octx.clearRect(0,0,ov.width,ov.height);
   if(stream) say(m==='set'?'Name a stop and scan it.':'Tap Start tour.');
   if(m==='set') renderList();
@@ -192,11 +193,13 @@ function match(f,k){
 // ---- setup: scan ----
 $('rec').onclick=()=>{
   if(scanning){scanning=false;$('rec').textContent='Scan this stop';saveAll();renderList();
-    const s=stops[stops.length-1]; say('Scan saved.', s&&s.dir==null?'Now face toward the next stop and tap Set direction below.':'Scan the next stop.');
+    const si=stops.findIndex(x=>x.name===scanName), s=stops[si];
+    if(s){$('dirNow').dataset.i=si; $('dirNow').textContent=`Set direction: ${s.name} → next stop`; $('dirNow').hidden=false}
+    say('Scan saved.','Face toward the next stop, hold the phone upright, then tap the orange Set direction button below.');
     if(stops.length) $('area').value=`Stop ${stops.length+1}`; return}
   const name=$('area').value.trim(); if(!name){$('area').focus();say('Type a stop name first.');return}
   if(!stops.some(s=>s.name===name)) stops.push({name,dir:null,hint:''});
-  scanning=true; $('rec').textContent='Stop'; scanLoop(name);
+  scanning=true; scanName=name; $('dirNow').hidden=true; $('rec').textContent='Stop'; scanLoop(name);
 };
 async function scanLoop(name){
   while(scanning&&mode==='set'){
@@ -213,17 +216,18 @@ async function scanLoop(name){
 function renderList(){
   const c={}; for(const k of map) c[k.area]=(c[k.area]||0)+1;
   $('list').innerHTML=stops.length?stops.map((s,i)=>{
-    const last=i===stops.length-1;
-    const dir=last?'Last stop (no direction needed)':s.dir==null?'Direction to next stop: not set':`Next stop is ${Math.round(s.dir)}° ${card(s.dir)}`;
+    const dir=s.dir==null?'Direction to next stop: not set':`Next stop is ${Math.round(s.dir)}° ${card(s.dir)}`;
     return `<li><div class="t"><b>${i+1}. ${esc(s.name)}</b><button class="sm" data-up="${i}" ${i?'':'disabled'}>Up</button><button class="sm" data-del="${i}">Delete</button></div>
     <div class="m">${c[s.name]||0} snapshots · ${dir}</div>
-    ${last?'':`<div class="row"><button class="sm go" data-dir="${i}">Set direction (face next stop)</button></div>
-    <input data-hint="${i}" placeholder="Hint for visitors, e.g. through the arch, then left" value="${esc(s.hint||'')}">`}</li>`}).join(''):'<li>No stops yet.</li>';
+    <div class="row"><button class="sm go" data-dir="${i}">Set direction (face next stop)</button></div>
+    <input data-hint="${i}" placeholder="Hint for visitors, e.g. through the arch, then left" value="${esc(s.hint||'')}"></li>`}).join(''):'<li>No stops yet.</li>';
 }
+function setDir(i){ if(heading==null){say('Compass not available','Reload, tap Start camera and allow motion & orientation access.');return false}
+  stops[i].dir=heading; say(`Direction saved for ${stops[i].name}: ${Math.round(heading)}° ${card(heading)}`,'Now walk to the next stop and scan it. (Skip this on your last stop.)'); saveAll(); renderList(); return true}
+$('dirNow').onclick=()=>{const i=+$('dirNow').dataset.i; if(stops[i]&&setDir(i)) $('dirNow').hidden=true};
 $('list').onclick=e=>{
   const d=e.target.dataset;
-  if(d.dir!=null){ if(heading==null){say('Compass not available','Reload, tap Start camera and allow motion & orientation access.');return}
-    stops[+d.dir].dir=heading; say(`Direction saved: ${Math.round(heading)}° ${card(heading)}`); saveAll(); renderList()}
+  if(d.dir!=null){setDir(+d.dir);return}
   if(d.up!=null){const i=+d.up; [stops[i-1],stops[i]]=[stops[i],stops[i-1]]; saveAll(); renderList()}
   if(d.del!=null){const n=stops[+d.del].name; stops.splice(+d.del,1);
     for(let i=map.length-1;i>=0;i--) if(map[i].area===n){map[i].desc.delete();map.splice(i,1)}
